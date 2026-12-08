@@ -1,0 +1,322 @@
+.track-container {
+    padding: 80px 24px;
+    background-color: #ffffff;
+    max-width: 1240px;
+    margin: 0 auto;
+}
+
+.track-layout {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 40px;
+    align-items: start;
+}
+
+@media (max-width: 991px) {
+    .track-layout {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+}
+
+.track-card {
+    background: #ffffff;
+    border-radius: 28px;
+    padding: 36px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.03);
+}
+
+.track-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1.5px solid #f4f4f5;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+}
+
+.track-meta-label {
+    font-size: 0.8rem;
+    color: #71717a;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.track-status-pill {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.track-meta-value {
+    font-size: 1rem;
+    color: #18181b;
+    font-weight: 700;
+    margin: 0;
+}
+
+.track-status-message {
+    font-size: 1.1rem;
+    color: #3f3f46;
+    line-height: 1.6;
+    margin-bottom: 40px;
+    font-weight: 500;
+}
+
+/* Stepper vertical styles */
+.stepper-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    padding-left: 20px;
+}
+
+.step-item {
+    display: flex;
+    gap: 24px;
+    position: relative;
+    padding-bottom: 40px;
+}
+
+.step-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 40px;
+    bottom: 0;
+    width: 2px;
+    background: #e4e4e7;
+    z-index: 1;
+}
+
+.step-item.passed:not(:last-child)::after {
+    background: #ffa200;
+}
+
+.step-marker {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #e4e4e7;
+    color: #a1a1aa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    z-index: 2;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.step-item.passed .step-marker {
+    background: #ffa200;
+    border-color: #ffa200;
+    color: #18181b;
+    box-shadow: 0 4px 12px rgba(255, 162, 0, 0.2);
+}
+
+.step-item.active .step-marker {
+    border-color: #ffa200;
+    color: #ffa200;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(255, 162, 0, 0.12);
+    font-size: 1.05rem;
+}
+
+.step-info {
+    padding-top: 8px;
+}
+
+.step-label {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #71717a;
+    margin: 0 0 4px 0;
+    transition: color 0.3s ease;
+}
+
+.step-item.passed .step-label,
+.step-item.active .step-label {
+    color: #18181b;
+}
+
+.step-desc {
+    font-size: 0.88rem;
+    color: #a1a1aa;
+    margin: 0;
+}
+
+.step-item.passed .step-desc,
+.step-item.active .step-desc {
+    color: #52525b;
+}
+
+/* Sidebar summary styles */
+.track-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+.sidebar-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #18181b;
+    margin: 0 0 20px 0;
+    border-bottom: 1.5px solid #f4f4f5;
+    padding-bottom: 12px;
+}
+
+.summary-items {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.summary-item-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    color: #3f3f46;
+}
+
+.item-qty-name strong {
+    color: #ffa200;
+}
+
+.summary-totals {
+    border-top: 1.5px solid #f4f4f5;
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.92rem;
+    color: #52525b;
+}
+
+.total-row.discount {
+    color: #dc2626;
+}
+
+.total-row.grand-total {
+    border-top: 1.5px dashed #e4e4e7;
+    padding-top: 14px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #18181b;
+}
+
+/* Help card */
+.help-card h3 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #18181b;
+    margin: 0 0 10px 0;
+}
+
+.help-card p {
+    font-size: 0.92rem;
+    color: #52525b;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.btn-whatsapp {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: #25d366;
+    color: #ffffff;
+    padding: 14px 24px;
+    border-radius: 50px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 14px rgba(37, 211, 102, 0.25);
+}
+
+.btn-whatsapp:hover {
+    background-color: #20ba5a;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(37, 211, 102, 0.35);
+}
+
+/* Loader & error views */
+.order-loader-container {
+    padding: 120px 24px;
+    text-align: center;
+    color: #52525b;
+}
+
+.order-spinner {
+    width: 50px;
+    height: 50px;
+    border: 3.5px solid rgba(255, 162, 0, 0.1);
+    border-top: 3.5px solid #ffa200;
+    border-radius: 50%;
+    margin: 0 auto 20px auto;
+    animation: orderSpin 1s linear infinite;
+}
+
+.order-error-container {
+    padding: 100px 24px;
+    text-align: center;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.order-error-icon {
+    font-size: 3rem;
+    color: #ef4444;
+    margin-bottom: 20px;
+}
+
+.order-error-container h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #18181b;
+    margin-bottom: 10px;
+}
+
+.order-error-container p {
+    color: #52525b;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.order-btn-back {
+    display: inline-flex;
+    background-color: #ffa200;
+    color: #18181b;
+    padding: 14px 28px;
+    border-radius: 50px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.order-btn-back:hover {
+    background-color: #D07B00;
+    transform: translateY(-2px);
+}
+
+@keyframes orderSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

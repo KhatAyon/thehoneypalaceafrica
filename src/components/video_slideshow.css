@@ -1,0 +1,399 @@
+/* Video Slideshow Section Base */
+.video-slideshow-section {
+    background-color: var(--clr-bg-dark, #141006);
+    color: var(--clr-text-light, #fafafa);
+    overflow: hidden;
+    position: relative;
+    border-bottom: 1px solid rgba(255, 162, 0, 0.1);
+    padding: 100px 0;
+}
+
+.video-slideshow-section .section-subtitle {
+    display: block;
+    color: var(--clr-gold, #ffa200);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.video-slideshow-section h2 {
+    font-family: 'Syne', 'Inter', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    color: #ffffff;
+}
+
+.video-slideshow-section p {
+    color: var(--clr-text-muted, #acacac);
+    max-width: 650px;
+    margin: 0 auto;
+}
+
+/* Header layout - Centered */
+.video-slideshow-section .section-header {
+    text-align: center;
+    margin-bottom: 48px;
+}
+
+/* Coverflow Wrapper & Track */
+.video-carousel-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.video-carousel-track {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    perspective: 1200px;
+    transform-style: preserve-3d;
+    overflow: visible;
+}
+
+/* Base Card Styling */
+.video-carousel-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(640px, 75vw);
+    aspect-ratio: 16 / 9;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #000000;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    border: 3px solid rgba(255, 255, 255, 0.08);
+    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), 
+                opacity 0.6s cubic-bezier(0.25, 1, 0.5, 1), 
+                border-color 0.4s ease, 
+                box-shadow 0.4s ease;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+}
+
+/* Active Video Card Style (Center) */
+.video-carousel-card[data-offset="0"] {
+    transform: translate3d(-50%, -50%, 0) scale(1) rotateY(0deg);
+    opacity: 1;
+    z-index: 5;
+    cursor: default;
+    border-color: var(--clr-gold, #ffa200);
+    box-shadow: 0 20px 50px rgba(255, 162, 0, 0.25), 0 0 10px rgba(255, 162, 0, 0.2);
+}
+
+/* Left Neighbor */
+.video-carousel-card[data-offset="-1"] {
+    transform: translate3d(-105%, -50%, -150px) scale(0.85) rotateY(22deg);
+    opacity: 0.65;
+    z-index: 4;
+    cursor: pointer;
+}
+
+.video-carousel-card[data-offset="-1"]:hover {
+    opacity: 0.85;
+    transform: translate3d(-100%, -50%, -100px) scale(0.88) rotateY(15deg);
+}
+
+/* Right Neighbor */
+.video-carousel-card[data-offset="1"] {
+    transform: translate3d(5%, -50%, -150px) scale(0.85) rotateY(-22deg);
+    opacity: 0.65;
+    z-index: 4;
+    cursor: pointer;
+}
+
+.video-carousel-card[data-offset="1"]:hover {
+    opacity: 0.85;
+    transform: translate3d(0%, -50%, -100px) scale(0.88) rotateY(-15deg);
+}
+
+/* Outer Left */
+.video-carousel-card[data-offset="-2"] {
+    transform: translate3d(-145%, -50%, -300px) scale(0.7) rotateY(35deg);
+    opacity: 0.25;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* Outer Right */
+.video-carousel-card[data-offset="2"] {
+    transform: translate3d(45%, -50%, -300px) scale(0.7) rotateY(-35deg);
+    opacity: 0.25;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* Hidden Cards */
+.video-carousel-card[data-offset="hidden"] {
+    transform: translate3d(-50%, -50%, -450px) scale(0.55) rotateY(0deg);
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* Card Content Containers */
+.video-card-thumbnail-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+.video-card-thumbnail-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Play Overlay on Thumbnails */
+.video-card-play-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s ease;
+}
+
+.video-carousel-card:hover .video-card-play-overlay {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.video-card-play-btn {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: var(--clr-gold, #ffa200);
+    color: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 0 20px rgba(255, 162, 0, 0.5);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.video-carousel-card:hover .video-card-play-btn {
+    transform: scale(1.15);
+    background: #ffffff;
+    box-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
+}
+
+/* Active Card Video Wrapper */
+.video-card-iframe-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.video-card-iframe-wrapper iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Navigation Arrow Buttons */
+.video-carousel-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(26, 10, 0, 0.6);
+    border: 2px solid rgba(255, 162, 0, 0.3);
+    color: var(--clr-gold, #ffa200);
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.video-carousel-nav-btn:hover {
+    background: var(--clr-gold, #ffa200);
+    border-color: var(--clr-gold, #ffa200);
+    color: #000000;
+    box-shadow: 0 0 20px rgba(255, 162, 0, 0.4);
+    transform: translateY(-50%) scale(1.08);
+}
+
+.video-carousel-nav-btn.prev {
+    left: 20px;
+}
+
+.video-carousel-nav-btn.next {
+    right: 20px;
+}
+
+/* Dots and Line Indicator at the bottom of the videos */
+.video-carousel-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 35px;
+    margin-bottom: 25px;
+}
+
+.video-carousel-dot {
+    height: 6px;
+    width: 12px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border: none;
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.video-carousel-dot:hover {
+    background-color: rgba(255, 162, 0, 0.5);
+}
+
+.video-carousel-dot.active {
+    width: 36px;
+    background-color: var(--clr-gold, #ffa200);
+    box-shadow: 0 0 10px rgba(255, 162, 0, 0.5);
+}
+
+/* Active Video Details below Carousel */
+.video-active-details {
+    text-align: center;
+    animation: fadeIn 0.5s ease-out;
+}
+
+.video-details-title {
+    font-family: 'Syne', 'Inter', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 12px;
+    line-height: 1.3;
+}
+
+.video-details-desc {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--clr-text-muted, #acacac);
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 991px) {
+    .video-slideshow-section {
+        padding: 70px 0;
+    }
+    
+    .video-slideshow-section h2 {
+        font-size: 2.2rem;
+    }
+
+    .video-carousel-track {
+        height: 320px;
+    }
+    
+    .video-carousel-card {
+        width: min(480px, 80vw);
+    }
+
+    .video-details-title {
+        font-size: 1.5rem;
+    }
+    
+    .video-carousel-nav-btn {
+        width: 50px;
+        height: 50px;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .video-slideshow-section {
+        padding: 50px 0;
+    }
+    
+    .video-slideshow-section h2 {
+        font-size: 1.8rem;
+    }
+
+    .video-carousel-track {
+        height: 240px;
+    }
+
+    .video-carousel-card {
+        width: min(340px, 85vw);
+    }
+
+    /* On tiny mobile, disable 3D rotation angle for cleaner view but keep scaling */
+    .video-carousel-card[data-offset="-1"] {
+        transform: translate3d(-102%, -50%, -100px) scale(0.8) rotateY(0deg);
+        opacity: 0.4;
+    }
+    
+    .video-carousel-card[data-offset="1"] {
+        transform: translate3d(2%, -50%, -100px) scale(0.8) rotateY(0deg);
+        opacity: 0.4;
+    }
+
+    .video-carousel-card[data-offset="-2"],
+    .video-carousel-card[data-offset="2"] {
+        display: none; /* Hide outer cards on narrow viewports */
+    }
+
+    .video-details-title {
+        font-size: 1.25rem;
+    }
+
+    .video-details-desc {
+        font-size: 0.9rem;
+    }
+
+    .video-carousel-dots {
+        margin-top: 25px;
+        margin-bottom: 15px;
+    }
+
+    .video-carousel-nav-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 0.9rem;
+    }
+
+    .video-carousel-nav-btn.prev {
+        left: 5px;
+    }
+
+    .video-carousel-nav-btn.next {
+        right: 5px;
+    }
+}

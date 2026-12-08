@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Previews</title>
+    <style>
+        body {
+            background-color: #f4f4f5;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 40px;
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+        .preview-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 640px;
+        }
+        .preview-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="preview-box">
+        <div class="preview-title">1. Customer Receipt (Sent to the buyer)</div>
+        
+        <!-- CUSTOMER RECEIPT HTML -->
+        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f4f4f5; width: 100%; font-family: 'Segoe UI', Arial, sans-serif;">
+          <tr>
+            <td align="center" style="padding: 20px 10px;">
+              <!-- Card Container Table -->
+              <table align="center" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 600px; background-color: #ffffff; border: 1px solid #eaeaea; border-radius: 16px; border-collapse: separate; border-spacing: 0; mso-table-lspace: 0pt; mso-table-rspace: 0pt; box-shadow: 0 4px 20px rgba(0,0,0,0.05); text-align: left;">
+                <!-- Header -->
+                <tr>
+                  <td align="center" style="padding: 24px; background-color: #ffffff; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                    <img src="https://thehoneypalaceafrica.com/assets/cloud/Honey-Palace-Logo-Design-3-e1700045253681.png" alt="The Honey Palace" width="141" height="50" style="display: block; margin: 0 auto; width: 141px; height: 50px; border: none;" />
+                  </td>
+                </tr>
+
+                <!-- Hero Section -->
+                <tr>
+                  <td align="center" style="background-color: #141006; padding: 50px 20px; color: #ffffff;">
+                    <div style="margin-bottom: 20px; text-align: center;">
+                      <img src="https://raw.githubusercontent.com/khatayondev/thehoneypalaceafrica/main/public/assets/success-check.png" alt="✓" width="54" height="54" style="display: block; margin: 0 auto; width: 54px; height: 54px; border: none;" />
+                    </div>
+                    <p style="margin: 0 0 12px 0; font-size: 16px; color: #ffa200; font-weight: 600; letter-spacing: 0.5px; font-family: 'Segoe UI', Arial, sans-serif;">Your payment was successful</p>
+                    <h1 style="margin: 0 0 16px 0; font-size: 46px; font-weight: 700; color: #ffffff; line-height: 1.1; font-family: 'Segoe UI', Arial, sans-serif;">₵120.00</h1>
+                    <p style="margin: 0; font-size: 13px; color: #acacac; max-width: 400px; display: inline-block; line-height: 1.6; font-family: 'Segoe UI', Arial, sans-serif;">Thank you for your purchase, <strong style="color: #ffa200;">John Doe</strong>. Your premium honey package processing has begun.</p>
+                  </td>
+                </tr>
+
+                <!-- Inverted Scalloped/Wavy Ticket Edge -->
+                <tr>
+                  <td style="background-color: #ffffff; line-height: 0; font-size: 0; padding: 0; margin: 0;">
+                    <img src="https://raw.githubusercontent.com/khatayondev/thehoneypalaceafrica/main/public/assets/scallop-border.png" alt="" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border: none; margin: 0; padding: 0;" />
+                  </td>
+                </tr>
+
+                <!-- Details Section -->
+                <tr>
+                  <td style="background-color: #ffffff; padding: 40px 30px;">
+                    <table cellpadding="0" cellspacing="0" border="0" width="100%" style="font-size: 13px; margin-bottom: 20px;">
+                      <tr>
+                        <td style="color: #888888; padding-bottom: 6px; font-family: 'Segoe UI', Arial, sans-serif;">Order Ref:</td>
+                        <td align="right" style="color: #888888; padding-bottom: 6px; font-family: 'Segoe UI', Arial, sans-serif;">Date:</td>
+                      </tr>
+                      <tr>
+                        <td style="color: #141006; font-weight: 700; font-size: 15px; font-family: 'Segoe UI', Arial, sans-serif;">THP-1A2B3C</td>
+                        <td align="right" style="color: #141006; font-weight: 700; font-size: 15px; font-family: 'Segoe UI', Arial, sans-serif;">28 May 2026</td>
+                      </tr>
+                    </table>
+
+                    <hr style="border: none; border-top: 1px solid #eeeeee; margin: 0 0 30px 0;" />
+
+                    <table cellpadding="0" cellspacing="0" border="0" width="100%" style="font-size: 14px; margin-bottom: 30px; border-collapse: collapse;">
+                      <thead>
+                        <tr>
+                          <th align="left" style="color: #888888; font-size: 12px; text-transform: uppercase; padding-bottom: 12px; border-bottom: 1px solid #eeeeee; font-weight: 600; letter-spacing: 0.5px; font-family: 'Segoe UI', Arial, sans-serif;">Requested Item</th>
+                          <th align="right" style="color: #888888; font-size: 12px; text-transform: uppercase; padding-bottom: 12px; border-bottom: 1px solid #eeeeee; font-weight: 600; letter-spacing: 0.5px; font-family: 'Segoe UI', Arial, sans-serif;">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td style="padding: 16px 0; border-bottom: 1px solid #f4f4f5; color: #141006; font-family: 'Segoe UI', Arial, sans-serif;">Pure Organic Honey (500ml) <span style="color: #888;">x2</span></td>
+                          <td align="right" style="padding: 16px 0; border-bottom: 1px solid #f4f4f5; color: #141006; text-align: right; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif;">₵120.00</td>
+                        </tr>
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td style="padding-top: 20px; font-weight: 700; color: #141006; font-size: 15px; font-family: 'Segoe UI', Arial, sans-serif;">Total Paid</td>
+                          <td align="right" style="padding-top: 20px; font-weight: 700; color: #141006; font-size: 15px; text-align: right; font-family: 'Segoe UI', Arial, sans-serif;">₵120.00</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+
+                    <table cellpadding="0" cellspacing="0" border="0" width="100%">
+                      <tr>
+                        <td align="center" style="padding-top: 20px;">
+                          <a href="https://thehoneypalaceafrica.com/shop" style="display: inline-block; background-color: #ffa200; color: #141006; text-decoration: none; padding: 16px 32px; border-radius: 6px; font-weight: 700; font-size: 15px; font-family: 'Segoe UI', Arial, sans-serif;">Continue Shopping</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                  <td align="center" style="background-color: #f9fafb; padding: 30px; border-top: 1px solid #eeeeee; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+                    <p style="margin: 0 0 10px 0; font-size: 12px; color: #888888; font-family: 'Segoe UI', Arial, sans-serif;">© 2026 The Honey Palace Africa Ltd. All rights reserved.</p>
+                    <p style="margin: 0; font-size: 12px; color: #888888; font-family: 'Segoe UI', Arial, sans-serif;">Inside GreenField Estate, Amrahia - Accra, Ghana</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+    </div>
+
+    <div class="preview-box">
+        <div class="preview-title">2. Admin Notification (Sent to thehoneypalace2022@gmail.com)</div>
+        
+        <!-- ADMIN NOTIFICATION HTML -->
+        <div style="font-family:'Segoe UI',Arial,sans-serif; max-width:600px; margin:0 auto; background:#ffffff; color:#333; border-radius:12px; overflow:hidden; border:1px solid #e0e0e0;">
+          <div style="background:#ffa200; padding:20px; text-align:center;">
+            <h2 style="margin:0; color:#141006;">🎉 New Paid Order Received!</h2>
+          </div>
+          <div style="padding:24px;">
+            <p><strong>Order #:</strong> THP-1A2B3C</p>
+            <p><strong>Customer:</strong> John Doe</p>
+            <p><strong>Email:</strong> john@example.com</p>
+            <p><strong>Phone:</strong> +233 55 454 8978</p>
+            <p><strong>Amount Paid:</strong> GHS 120.00</p>
+            <p><strong>Paystack Ref:</strong> <code>paystack_ref_12345</code></p>
+            <p><strong>Date:</strong> 28 May 2026</p>
+            <hr style="border:none; border-top:1px solid #eee; margin:20px 0;" />
+            <h3 style="color:#d07b00;">Items Ordered:</h3>
+            <ul style="padding-left:20px;">
+              <li><strong>2x</strong> Pure Organic Honey (500ml) — GHS 120.00</li>
+            </ul>
+            <p style="margin-top:20px; padding:14px; background:#f0fdf4; border-radius:8px; color:#166534; font-weight:600;">
+              ✅ Please prepare this order for dispatch.
+            </p>
+          </div>
+        </div>
+    </div>
+
+</body>
+</html>
