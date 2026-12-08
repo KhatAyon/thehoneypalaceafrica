@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { checkRateLimit } from '@/lib/rateLimit';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 export async function POST(request) {
+  const limited = checkRateLimit(request, { key: 'bulk-quote', limit: 6, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const { name, company, email, phone, volume, message } = await request.json();
 

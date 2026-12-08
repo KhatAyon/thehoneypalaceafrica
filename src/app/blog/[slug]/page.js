@@ -163,15 +163,18 @@ export default function SingleArticlePage() {
         {article.content ? (
           <div 
             dangerouslySetInnerHTML={{
-              __html: article.content
+              __html: String(article.content)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
                 .replace(/## (.*)/g, '<h2 style="font-size: 1.65rem; font-weight: 800; color: #0f172a; margin: 38px 0 16px; letter-spacing: -0.01em;">$1</h2>')
                 .replace(/### (.*)/g, '<h3 style="font-size: 1.35rem; font-weight: 700; color: #0f172a; margin: 28px 0 12px;">$1</h3>')
-                .replace(/> "(.*)"/g, '<blockquote style="border-left: 4px solid #f59e0b; padding-left: 18px; font-style: italic; color: #1e293b; font-size: 1.15rem; margin: 28px 0; background: #fffbeb; padding: 18px 24px; border-radius: 0 16px 16px 0;">"$1"</blockquote>')
+                .replace(/&gt; &quot;(.*)&quot;/g, '<blockquote style="border-left: 4px solid #f59e0b; padding-left: 18px; font-style: italic; color: #1e293b; font-size: 1.15rem; margin: 28px 0; background: #fffbeb; padding: 18px 24px; border-radius: 0 16px 16px 0;">"$1"</blockquote>')
                 .replace(/\*\*(.*?)\*\*/g, '<strong style="color: #0f172a; font-weight: 700;">$1</strong>')
                 .replace(/\*(.*?)\*/g, '<em>$1</em>')
                 .replace(/`(\*.*?#)`/g, '<span style="display: inline-block; background: #fef3c7; color: #b45309; padding: 2px 10px; border-radius: 6px; font-family: monospace; font-weight: 800;">$1</span>')
-                .replace(/!\[(.*?)\]\((.*?)\)/g, '<div style="margin: 32px 0; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.05);"><img src="$2" alt="$1" style="width: 100%; height: auto; display: block;" /><p style="font-size: 0.8rem; color: #64748b; text-align: center; margin-top: 8px;">$1</p></div>')
-                .replace(/<img (.*?)class="float-left(.*?)"(.*?)>/g, '<img $1style="float: left; width: 45%; margin: 0 20px 20px 0; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.06);"$3>')
+                .replace(/!\[(.*?)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g, '<div style="margin: 32px 0; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.05);"><img src="$2" alt="$1" style="width: 100%; height: auto; display: block;" /><p style="font-size: 0.8rem; color: #64748b; text-align: center; margin-top: 8px;">$1</p></div>')
                 .replace(/\n\n/g, '<p style="margin-bottom: 22px;"></p>')
             }}
           />

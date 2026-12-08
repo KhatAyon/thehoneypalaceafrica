@@ -2,8 +2,15 @@ import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { db } from '@/lib/firebaseAdmin';
 import { sendSMS } from '@/lib/sms';
+import {
+  verifyPaystackTransaction,
+  computeServerCartTotal,
+  normalizeRefKey,
+  internalPushHeaders,
+  escapeHtml,
+} from '@/lib/security';
 
-const resend = new Resend(process.env.RESEND_API_KEY || 're_mock_key');
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 export async function POST(request) {
   try {
@@ -11,25 +18,31 @@ export async function POST(request) {
     const { reference, customerName, customerEmail, customerPhone, cartItems, totalAmount, promoId, promoCode } = body;
 
     // ====================================================================
-    // STEP 1: Verify the Paystack transaction server-to-server
+    // STEP 1: Verify the Paystack transaction server-to-server + server pricing
     // ====================================================================
-    const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-      headers: {
-        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    const verifyData = await verifyResponse.json();
-
-    if (!verifyData.status || verifyData.data.status !== 'success') {
+    const paystackCheck = await verifyPaystackTransaction(reference);
+    if (!paystackCheck.ok) {
       return NextResponse.json(
-        { success: false, message: 'Payment verification failed.' },
-        { status: 400 }
+        { success: false, message: paystackCheck.error },
+        { status: paystackCheck.status || 400 }
       );
     }
 
-    const paidAmount = verifyData.data.amount / 100; // Convert pesewas back to GHS
+    const paidAmount = paystackCheck.amountGhs;
+    if (Array.isArray(cartItems) && cartItems.length > 0) {
+      const pricing = await computeServerCartTotal(db, cartItems, promoId);
+      if (!pricing.ok) {
+        return NextResponse.json({ success: false, message: pricing.error }, { status: 400 });
+      }
+      if (pricing.serverTotal > 0 && paidAmount + 0.01 < pricing.serverTotal) {
+        return NextResponse.json(
+          { success: false, message: 'Verified payment amount does not match cart total.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const refKey = normalizeRefKey(reference);
     const orderDate = new Date().toLocaleDateString('en-GB', {
       day: 'numeric',
       month: 'long',
@@ -39,15 +52,21 @@ export async function POST(request) {
 
     let savedToFirestore = false;
 
-    // 1. Write order details to Firestore inside transaction if db is available
+    // 1. Write order details to Firestore inside transaction with anti-replay lock
     if (db) {
       try {
         await db.runTransaction(async (transaction) => {
+          const paymentRefDoc = db.collection('payment_references').doc(refKey);
+          const refSnap = await transaction.get(paymentRefDoc);
+          if (refSnap.exists) {
+            throw new Error('REPLAY_CONFLICT');
+          }
+
           // If a promo was applied, update its usesCount first (reads must be before writes)
           if (promoId) {
             const promoRef = db.collection('promos').doc(promoId);
             const promoSnap = await transaction.get(promoRef);
-            if (promoSnap.exists()) {
+            if (promoSnap.exists) {
               const promoData = promoSnap.data();
               // Safety validation checks
               const now = new Date();
@@ -72,7 +91,7 @@ export async function POST(request) {
             orderId: orderNumber,
             reference: reference,
             customerName: customerName,
-            customerEmail: customerEmail.toLowerCase(),
+            customerEmail: (customerEmail || '').toLowerCase(),
             customerPhone: customerPhone || '',
             deliveryAddress: body.deliveryAddress || '',
             cartItems: cartItems || [],
@@ -83,6 +102,15 @@ export async function POST(request) {
             status: 'paid',
             promoCode: promoCode || null,
             createdAt: new Date().toISOString(),
+          });
+
+          transaction.set(paymentRefDoc, {
+            reference,
+            targetId: orderNumber,
+            amountPaid: paidAmount,
+            currency: paystackCheck.currency,
+            source: 'storefront_verify_payment',
+            recordedAt: new Date().toISOString(),
           });
 
           // Write dashboard notification document for payment
@@ -99,9 +127,9 @@ export async function POST(request) {
 
         // Trigger real-time background push notifications via inventory broadcaster
         try {
-          await fetch('https://inventory.thehoneypalaceafrica.com/api/send-push-notification', { // Fallback to live URL
+          await fetch('https://inventory.thehoneypalaceafrica.com/api/send-push-notification', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: internalPushHeaders(),
             body: JSON.stringify({
               title: '💰 Payment Received',
               body: `Payment of ₵${paidAmount.toFixed(2)} verified for Order ${orderNumber} (${customerName})`,
@@ -113,6 +141,12 @@ export async function POST(request) {
           console.error("Failed to trigger payment verification push notification:", pushErr.message);
         }
       } catch (dbErr) {
+        if (dbErr.message === 'REPLAY_CONFLICT') {
+          return NextResponse.json(
+            { success: false, message: 'This payment reference has already been processed.' },
+            { status: 409 }
+          );
+        }
         console.error("Failed to save order details to Firestore in transaction:", dbErr);
       }
     }
@@ -156,8 +190,8 @@ export async function POST(request) {
       .map(
         (item) => `
         <tr>
-          <td style="padding:16px 0; border-bottom:1px solid #f4f4f5; color:#141006; font-family: 'Segoe UI', Arial, sans-serif;">${item.name} <span style="color:#888;">x${item.quantity}</span></td>
-          <td align="right" style="padding:16px 0; border-bottom:1px solid #f4f4f5; color:#141006; text-align:right; font-weight:600; font-family: 'Segoe UI', Arial, sans-serif;">₵${(item.price * item.quantity).toFixed(2)}</td>
+          <td style="padding:16px 0; border-bottom:1px solid #f4f4f5; color:#141006; font-family: 'Segoe UI', Arial, sans-serif;">${escapeHtml(item.name)} <span style="color:#888;">x${Number(item.quantity) || 1}</span></td>
+          <td align="right" style="padding:16px 0; border-bottom:1px solid #f4f4f5; color:#141006; text-align:right; font-weight:600; font-family: 'Segoe UI', Arial, sans-serif;">₵${((Number(item.price) || 0) * (Number(item.quantity) || 1)).toFixed(2)}</td>
         </tr>
       `
       )

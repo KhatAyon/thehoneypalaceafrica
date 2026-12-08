@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
+import { verifyAccessToken, maskEmail, maskPhone } from '@/lib/security';
 
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const token = searchParams.get('t') || '';
 
     if (!db) {
       return NextResponse.json(
@@ -114,14 +117,19 @@ export async function GET(request, { params }) {
     const resolvedDiscount = Number(data.discountAmount || data.discount || 0);
     const resolvedTax = Number(data.deliveryFee || data.tax || data.vat || 0);
 
+    const resolvedReceiptId = data.receiptNumber || data.receipt_number || data.orderNumber || data.order_number || data.saleId || data.sale_id || data.invoiceNumber || docSnap.id;
+    const hasValidToken = verifyAccessToken(docSnap.id, token) || verifyAccessToken(resolvedReceiptId, token);
+    const rawEmail = data.customerEmail || data.email || '';
+    const rawPhone = data.customerPhone || data.phone || '';
+
     return NextResponse.json({
       success: true,
       receipt: {
         id: docSnap.id,
-        receiptId: data.receiptNumber || data.receipt_number || data.orderNumber || data.order_number || data.saleId || data.sale_id || data.invoiceNumber || docSnap.id,
+        receiptId: resolvedReceiptId,
         customerName: data.customerName || data.customer_name || 'Walk-in Customer',
-        customerEmail: data.customerEmail || data.email || '',
-        customerPhone: data.customerPhone || data.phone || '',
+        customerEmail: hasValidToken ? rawEmail : maskEmail(rawEmail),
+        customerPhone: hasValidToken ? rawPhone : maskPhone(rawPhone),
         paymentMethod: data.paymentMethod || data.payment_method || 'Cash',
         saleDate: data.paymentDate || data.receiptDate || data.placed_at || data.createdAt || data.sale_date || null,
         items: items,

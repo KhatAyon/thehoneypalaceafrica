@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import { sendSMS } from '@/lib/sms';
+import { escapeHtml } from '@/lib/security';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -7,16 +8,16 @@ function buildReceiptHTML(receipt) {
   const itemsRowsHTML = (receipt.cartItems || []).map(item => `
     <tr>
       <td style="font-size:14px; color:#1a1a1a; padding:14px 0 0 0; font-family: 'Poppins', Helvetica, Arial, sans-serif;">
-        ${item.name}
-        <div style="font-size:11px; color:#9aa0a6; margin-top:2px; font-family: 'Poppins', Helvetica, Arial, sans-serif;">Qty: ${item.quantity}</div>
+        ${escapeHtml(item.name)}
+        <div style="font-size:11px; color:#9aa0a6; margin-top:2px; font-family: 'Poppins', Helvetica, Arial, sans-serif;">Qty: ${Number(item.quantity) || 1}</div>
       </td>
-      <td style="font-size:14px; color:#1a1a1a; padding:14px 0 0 0; text-align:right; font-family: 'Tango Sans', 'Poppins', sans-serif; font-weight:700;">GHS ${(item.quantity * (item.price || item.unitPrice || 0))?.toFixed(2)}</td>
+      <td style="font-size:14px; color:#1a1a1a; padding:14px 0 0 0; text-align:right; font-family: 'Tango Sans', 'Poppins', sans-serif; font-weight:700;">GHS ${(Number(item.quantity || 1) * Number(item.price || item.unitPrice || 0)).toFixed(2)}</td>
     </tr>
   `).join('');
 
-  const receiptId = receipt.order_number || receipt.orderId || `HP-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-  const customerName = receipt.customerName || receipt.customer_name || receipt.name || 'Valued Customer';
-  const paymentMethod = receipt.paymentMethod || receipt.payment_method || 'Paystack';
+  const receiptId = escapeHtml(receipt.order_number || receipt.orderId || `HP-${Date.now().toString(36).toUpperCase()}`);
+  const customerName = escapeHtml(receipt.customerName || receipt.customer_name || receipt.name || 'Valued Customer');
+  const paymentMethod = escapeHtml(receipt.paymentMethod || receipt.payment_method || 'Paystack');
   const totalPaid = (receipt.subtotal || 0) + (receipt.deliveryFee || 0) - (receipt.discountAmount || 0);
   const subtotal = receipt.subtotal || 0;
   const discount = receipt.discountAmount || 0;

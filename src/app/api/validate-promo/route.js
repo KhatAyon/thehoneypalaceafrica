@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function POST(request) {
+  const limited = checkRateLimit(request, { key: 'validate-promo', limit: 15, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     if (!db) {
       return NextResponse.json(

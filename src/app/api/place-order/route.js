@@ -2,9 +2,21 @@ import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { db } from '@/lib/firebaseAdmin';
 import { sendSMS } from '@/lib/sms';
-const resend = new Resend(process.env.RESEND_API_KEY || 're_mock_key');
+import { checkRateLimit } from '@/lib/rateLimit';
+import {
+  verifyPaystackTransaction,
+  computeServerCartTotal,
+  normalizeRefKey,
+  internalPushHeaders,
+  escapeHtml,
+} from '@/lib/security';
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 export async function POST(request) {
+  const limited = checkRateLimit(request, { key: 'place-order', limit: 10, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     const { 
@@ -14,19 +26,57 @@ export async function POST(request) {
       deliveryAddress,
       deliveryType,
       cartItems, 
-      subtotal, 
-      discountAmount, 
       promoId, 
       promoCode,
       paymentMethod,
-      paymentStatus,
       paystackReference,
       exhibitionId,
       exhibitionName,
       exhibitionSlug
     } = body;
 
-    const finalPaidAmount = Number(subtotal) - (Number(discountAmount) || 0);
+    if (!customerName || !Array.isArray(cartItems) || cartItems.length === 0) {
+      return NextResponse.json(
+        { success: false, message: 'Customer name and at least one cart item are required.' },
+        { status: 400 }
+      );
+    }
+
+    // 0A. Recompute authoritative subtotal & discount server-side from Firestore catalog
+    const pricing = await computeServerCartTotal(db, cartItems, promoId, exhibitionId);
+    if (!pricing.ok) {
+      return NextResponse.json({ success: false, message: pricing.error }, { status: 400 });
+    }
+    const subtotal = pricing.serverSubtotal;
+    const discountAmount = pricing.serverDiscount;
+    const expectedPayable = pricing.serverTotal;
+
+    // 0B. Verify Paystack payment server-to-server (NEVER trust client paymentStatus)
+    if (!paystackReference) {
+      return NextResponse.json(
+        { success: false, message: 'A verified Paystack payment reference is required to place an order.' },
+        { status: 400 }
+      );
+    }
+
+    const paystackCheck = await verifyPaystackTransaction(paystackReference);
+    if (!paystackCheck.ok) {
+      return NextResponse.json(
+        { success: false, message: paystackCheck.error },
+        { status: paystackCheck.status || 400 }
+      );
+    }
+
+    if (expectedPayable > 0 && paystackCheck.amountGhs + 0.01 < expectedPayable) {
+      return NextResponse.json(
+        { success: false, message: `Verified payment (GHS ${paystackCheck.amountGhs.toFixed(2)}) is less than order total (GHS ${expectedPayable.toFixed(2)}).` },
+        { status: 400 }
+      );
+    }
+
+    const finalPaidAmount = paystackCheck.amountGhs;
+    const verifiedPaymentStatus = 'paid';
+    const refKey = normalizeRefKey(paystackReference);
 
     const orderDate = new Date().toLocaleDateString('en-GB', {
       day: 'numeric',
@@ -35,7 +85,7 @@ export async function POST(request) {
     });
     const orderNumber = `THP-${Date.now().toString(36).toUpperCase()}`;
 
-    // 1. Write order details to Firestore
+    // 1. Write order details to Firestore with atomic anti-replay reference lock
     if (db) {
       try {
         // First check if the store is open
@@ -51,11 +101,18 @@ export async function POST(request) {
         }
 
         await db.runTransaction(async (transaction) => {
+          // Anti-replay lock: ensure this Paystack reference has not already been used
+          const paymentRefDoc = db.collection('payment_references').doc(refKey);
+          const refSnap = await transaction.get(paymentRefDoc);
+          if (refSnap.exists) {
+            throw new Error('This payment reference has already been used for an order.');
+          }
+
           // If a promo was applied, update its usesCount
           if (promoId) {
             const promoRef = db.collection('promos').doc(promoId);
             const promoSnap = await transaction.get(promoRef);
-            if (promoSnap.exists()) {
+            if (promoSnap.exists) {
               const promoData = promoSnap.data();
               const now = new Date();
               if (promoData.isActive !== true) throw new Error('Promo code is no longer active.');
@@ -67,7 +124,7 @@ export async function POST(request) {
             }
           }
 
-          const paidAmount = Number(subtotal) - (Number(discountAmount) || 0);
+          const paidAmount = finalPaidAmount;
 
           // If this is an exhibition purchase, atomically increment the exhibition's sales total
           if (exhibitionId) {
@@ -87,9 +144,9 @@ export async function POST(request) {
           transaction.set(orderRef, {
             orderId: orderNumber,
             order_number: orderNumber,
-            customerName: customerName,
-            customerEmail: customerEmail ? customerEmail.toLowerCase() : '',
-            email: customerEmail ? customerEmail.toLowerCase() : '',
+            customerName: String(customerName).trim(),
+            customerEmail: customerEmail ? customerEmail.toLowerCase().trim() : '',
+            email: customerEmail ? customerEmail.toLowerCase().trim() : '',
             customerPhone: customerPhone || '',
             phone: customerPhone || '',
             deliveryAddress: deliveryAddress || '',
@@ -105,10 +162,10 @@ export async function POST(request) {
               quantity: Number(item.quantity) || 1,
               price: Number(item.price) || 0
             })),
-            subtotal: Number(subtotal) || 0,
+            subtotal: subtotal,
             deliveryFee: 0, 
-            discountAmount: Number(discountAmount) || 0,
-            discount: Number(discountAmount) || 0,
+            discountAmount: discountAmount,
+            discount: discountAmount,
             totalAmount: paidAmount,
             // Delivery orders need a fee quoted; pickup orders go straight to confirmed
             status: (deliveryType === 'pickup' || deliveryType === 'booth_pickup') ? 'confirmed' : 'PENDING_DELIVERY_COST',
@@ -117,10 +174,19 @@ export async function POST(request) {
             placed_at: new Date().toISOString(),
             createdAt: new Date().toISOString(),
             paymentMethod: paymentMethod || 'Paystack',
-            paymentStatus: paymentStatus || 'paid',
-            paystackReference: paystackReference || null,
+            paymentStatus: verifiedPaymentStatus,
+            paystackReference: paystackReference,
             receipt_sent: (deliveryType === 'pickup' || deliveryType === 'booth_pickup'),
             receiptSent: (deliveryType === 'pickup' || deliveryType === 'booth_pickup'),
+          });
+
+          transaction.set(paymentRefDoc, {
+            reference: paystackReference,
+            targetId: orderNumber,
+            amountPaid: paidAmount,
+            currency: paystackCheck.currency,
+            source: 'storefront_place_order',
+            recordedAt: new Date().toISOString(),
           });
 
           // Write dashboard notification document
@@ -136,10 +202,10 @@ export async function POST(request) {
 
         // Trigger real-time background push notifications via inventory broadcaster
         try {
-          const paidAmount = Number(subtotal) - (Number(discountAmount) || 0);
+          const paidAmount = finalPaidAmount;
           await fetch('https://inventory.thehoneypalaceafrica.com/api/send-push-notification', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: internalPushHeaders(),
             body: JSON.stringify({
               title: '🛒 New Order Received!',
               body: `Order #${orderNumber} placed by ${customerName} • Total: ₵${paidAmount.toFixed(2)}`,
@@ -152,7 +218,8 @@ export async function POST(request) {
         }
       } catch (dbErr) {
         console.error("Failed to save order request to Firestore:", dbErr);
-        return NextResponse.json({ success: false, message: dbErr.message }, { status: 400 });
+        const status = dbErr.message?.includes('already been used') ? 409 : 400;
+        return NextResponse.json({ success: false, message: dbErr.message }, { status });
       }
     }
 
@@ -161,9 +228,9 @@ export async function POST(request) {
       .map(
         (item) => `
         <tr>
-          <td style="font-size:14px; color:#1a1a1a; padding:12px 0 0 0;">${item.name}</td>
-          <td style="font-size:14px; color:#6b7178; padding:12px 0 0 0; text-align:center;">${item.quantity}</td>
-          <td style="font-size:14px; color:#1a1a1a; padding:12px 0 0 0; text-align:right;">₵${(item.price * item.quantity).toFixed(2)}</td>
+          <td style="font-size:14px; color:#1a1a1a; padding:12px 0 0 0;">${escapeHtml(item.name)}</td>
+          <td style="font-size:14px; color:#6b7178; padding:12px 0 0 0; text-align:center;">${Number(item.quantity) || 1}</td>
+          <td style="font-size:14px; color:#1a1a1a; padding:12px 0 0 0; text-align:right;">₵${((Number(item.price) || 0) * (Number(item.quantity) || 1)).toFixed(2)}</td>
         </tr>
       `
       )

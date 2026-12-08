@@ -23,7 +23,6 @@ function safeSetStorage(key, val) {
 
 // Dynamic product database (Pricing in Ghanaian Cedis GHS)
 export const PRODUCTS = {
-  'test-product': { id: 'test-product', name: 'Test Product', price: 0.50, category: 'Multifloral (raw honey)', image: '/assets/cloud/3_b9sqse.jpg', spec: 'Sample Pack' },
   'sachet': { id: 'sachet', name: 'Honey Sachet Box', price: 225.00, category: 'Multifloral (raw honey)', image: '/assets/cloud/Sachet_j7a69r.jpg', spec: 'Box of 30' },
   'gallon-4.5l': { id: 'gallon-4.5l', name: '4.5L Honey Gallon', price: 300.00, category: 'Multifloral (raw honey)', image: '/assets/cloud/WhatsApp_Image_2024-07-02_at_09.23.57_d8e90caa_hicdgu.jpg', spec: '4.5 Liters' },
   'gallon-2.5l': { id: 'gallon-2.5l', name: '2.5L Honey Gallon', price: 170.00, category: 'Multifloral (raw honey)', image: '/assets/cloud/WhatsApp_Image_2024-07-02_at_09.23.56_07ba9002_nw1ogm.jpg', spec: '2.5 Liters' },

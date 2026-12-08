@@ -1,9 +1,13 @@
 import { Resend } from 'resend';
 import { db } from '@/lib/firebaseAdmin';
+import { checkRateLimit } from '@/lib/rateLimit';
 
-const resend = new Resend(process.env.RESEND_API_KEY || 're_mock_key');
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 export async function POST(request) {
+  const limited = checkRateLimit(request, { key: 'contact', limit: 6, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const { name, email, subject, message } = await request.json();
 

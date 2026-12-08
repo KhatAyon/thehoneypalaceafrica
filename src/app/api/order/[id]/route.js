@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
+import { verifyAccessToken, maskEmail, maskPhone, maskAddress } from '@/lib/security';
 
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const token = searchParams.get('t') || '';
 
     if (!db) {
       return NextResponse.json(
@@ -29,6 +32,10 @@ export async function GET(request, { params }) {
     }
 
     const orderData = orderDoc.data();
+    const hasValidToken = verifyAccessToken(orderDoc.id, token) || verifyAccessToken(orderData.orderNumber || orderData.order_number, token);
+    const rawEmail = orderData.customerEmail || orderData.email || '';
+    const rawPhone = orderData.customerPhone || orderData.phone || '';
+    const rawAddress = orderData.deliveryAddress || '';
 
     return NextResponse.json({
       success: true,
@@ -36,9 +43,9 @@ export async function GET(request, { params }) {
         id: orderDoc.id,
         orderNumber: orderData.orderNumber || orderData.order_number || orderDoc.id,
         customerName: orderData.customerName || '',
-        customerEmail: orderData.customerEmail || orderData.email || '',
-        customerPhone: orderData.customerPhone || orderData.phone || '',
-        deliveryAddress: orderData.deliveryAddress || '',
+        customerEmail: hasValidToken ? rawEmail : maskEmail(rawEmail),
+        customerPhone: hasValidToken ? rawPhone : maskPhone(rawPhone),
+        deliveryAddress: hasValidToken ? rawAddress : maskAddress(rawAddress),
         deliveryType: orderData.deliveryType || 'delivery',
         cartItems: orderData.cartItems || orderData.items || [],
         subtotal: orderData.subtotal || 0,

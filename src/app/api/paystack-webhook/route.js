@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { db } from '@/lib/firebaseAdmin';
+import { timingSafeEqualStr, internalPushHeaders, normalizeRefKey } from '@/lib/security';
 
 export async function POST(req) {
   try {
@@ -18,9 +19,9 @@ export async function POST(req) {
       return NextResponse.json({ success: false, error: 'Server configuration error' }, { status: 500 });
     }
 
-    // Verify Paystack signature
+    // Verify Paystack signature using constant-time comparison
     const hash = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
-    if (hash !== signature) {
+    if (!timingSafeEqualStr(hash, signature)) {
       console.warn('[Webhook] Invalid signature match.');
       return NextResponse.json({ success: false, error: 'Invalid signature' }, { status: 401 });
     }
@@ -31,6 +32,11 @@ export async function POST(req) {
     if (payload.event === 'charge.success') {
       const data = payload.data;
       const reference = data.reference;
+      const currency = (data.currency || '').toUpperCase();
+      if (currency && currency !== 'GHS') {
+        console.warn(`[Webhook] Unsupported currency ${currency} for ref ${reference}`);
+        return NextResponse.json({ success: false, error: 'Unsupported currency' }, { status: 400 });
+      }
       const metadata = data.metadata || {};
       
       // Resolve order ID from metadata, or fall back to parsing reference (format: orderId_timestamp)
@@ -49,72 +55,91 @@ export async function POST(req) {
         return NextResponse.json({ success: false, error: 'DB missing' }, { status: 500 });
       }
 
-      // Fetch the order document
-      const orderRef = db.collection('orders').doc(orderId);
-      const orderSnap = await orderRef.get();
+      const paidAmount = (data.amount || 0) / 100; // convert to GHS
+      const refKey = normalizeRefKey(reference);
+      let processedOrderData = null;
 
-      if (!orderSnap.exists) {
-        console.warn(`[Webhook] Order ${orderId} not found in Firestore. Skipping.`);
-        return NextResponse.json({ success: true, message: 'Order not found in database. Ignored.' });
-      }
+      await db.runTransaction(async (tx) => {
+        const paymentRefDoc = db.collection('payment_references').doc(refKey);
+        const orderRef = db.collection('orders').doc(orderId);
+        const [refSnap, orderSnap] = await Promise.all([tx.get(paymentRefDoc), tx.get(orderRef)]);
 
-      const orderData = orderSnap.data();
+        if (refSnap.exists && refSnap.data()?.targetId && refSnap.data().targetId !== orderId) {
+          throw new Error(`Payment reference ${reference} already used for another order`);
+        }
 
-      // Only update if not already marked paid or confirmed to avoid double-processing
-      if (orderData.paymentStatus !== 'paid' || orderData.status === 'AWAITING_PAYMENT') {
-        const paidAmount = data.amount / 100; // convert to GHS
-        
-        await orderRef.update({
-          paymentStatus: 'paid',
-          status: 'paid',
-          paystackReference: reference,
-          updatedAt: new Date().toISOString()
-        });
+        if (!orderSnap.exists) {
+          return;
+        }
 
-        console.log(`[Webhook] Order ${orderId} successfully marked as paid and confirmed.`);
+        const orderData = orderSnap.data();
+        if (orderData.paymentStatus !== 'paid' || orderData.status === 'AWAITING_PAYMENT') {
+          const expectedTotal = Number(orderData.totalAmount || orderData.subtotal || 0);
+          if (expectedTotal > 0 && paidAmount + 0.01 < expectedTotal) {
+            throw new Error(`Underpayment for order ${orderId}: paid ${paidAmount}, expected ${expectedTotal}`);
+          }
 
-        // Create notification on admin dashboard
-        const notifRef = db.collection('notifications').doc();
-        await notifRef.set({
-          title: 'Payment Received (Webhook)',
-          message: `Invoice payment of GHS ${paidAmount.toFixed(2)} verified via Webhook for Order ${orderData.order_number || orderId} (${orderData.customerName || 'Customer'})`,
-          time: new Date().toISOString(),
-          unread: true,
-          link: '/orders'
-        });
+          tx.update(orderRef, {
+            paymentStatus: 'paid',
+            status: 'paid',
+            paystackReference: reference,
+            updatedAt: new Date().toISOString()
+          });
 
+          const notifRef = db.collection('notifications').doc();
+          tx.set(notifRef, {
+            title: 'Payment Received (Webhook)',
+            message: `Invoice payment of GHS ${paidAmount.toFixed(2)} verified via Webhook for Order ${orderData.order_number || orderId} (${orderData.customerName || 'Customer'})`,
+            time: new Date().toISOString(),
+            unread: true,
+            link: '/orders'
+          });
+
+          if (!refSnap.exists) {
+            tx.set(paymentRefDoc, {
+              reference,
+              targetId: orderId,
+              amountPaid: paidAmount,
+              currency: currency || 'GHS',
+              source: 'storefront_webhook',
+              recordedAt: new Date().toISOString()
+            });
+          }
+
+          processedOrderData = orderData;
+        }
+      });
+
+      if (processedOrderData) {
+        const orderRef = db.collection('orders').doc(orderId);
         // Trigger real-time background push notifications via inventory broadcaster
         try {
           await fetch('https://inventory.thehoneypalaceafrica.com/api/send-push-notification', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: internalPushHeaders(),
             body: JSON.stringify({
               title: '💰 Payment Received (Webhook)',
-              body: `Invoice payment of ₵${paidAmount.toFixed(2)} verified via Webhook for Order ${orderData.order_number || orderId}`,
+              body: `Invoice payment of ₵${paidAmount.toFixed(2)} verified via Webhook for Order ${processedOrderData.order_number || orderId}`,
               url: '/orders',
-              orderId: orderData.order_number || orderId
+              orderId: processedOrderData.order_number || orderId
             })
           });
         } catch (pushErr) {
           console.error("Failed to trigger webhook push notification:", pushErr.message);
         }
 
-        // Send automated receipt to customer ONLY IF NOT YET SENT (prevents duplicate email/SMS spam)
-        if (!orderData.receipt_sent && !orderData.receiptSent) {
+        // Send automated receipt to customer ONLY IF NOT YET SENT
+        if (!processedOrderData.receipt_sent && !processedOrderData.receiptSent) {
           const { sendFinalReceipt } = require('@/lib/receipt');
-          await sendFinalReceipt({ ...orderData, orderId });
+          await sendFinalReceipt({ ...processedOrderData, orderId });
           await orderRef.update({ receipt_sent: true });
-        } else {
-          console.log('[Webhook] Receipt already sent for order. Skipping duplicate email/SMS.');
         }
-      } else {
-        console.log(`[Webhook] Order ${orderId} is already marked paid. Skipping redundant update.`);
       }
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[Webhook] Error handling Paystack webhook:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Webhook error' }, { status: 500 });
   }
 }

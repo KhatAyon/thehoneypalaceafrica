@@ -1,6 +1,10 @@
 import { db } from '@/lib/firebaseAdmin';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function POST(request) {
+  const limited = checkRateLimit(request, { key: 'newsletter', limit: 8, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const { email } = await request.json();
 

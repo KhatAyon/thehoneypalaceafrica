@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { HONEY_PALACE_KNOWLEDGE } from '@/data/honeyPalaceKnowledge';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
+  const limited = checkRateLimit(request, { key: 'bot', limit: 15, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     const { messages = [], question } = body;
