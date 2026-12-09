@@ -17,9 +17,15 @@ export default function NotFound() {
         <p className={styles.subtitle}>
           Page not found — let&apos;s get you back home.
         </p>
-        <Link href="/" className={styles.cta}>
-          <span>Go to Home</span>
-          <span className={styles.arrow} aria-hidden="true">&rarr;</span>
+        <Link
+          href="/"
+          className={`${styles.cta} thp-pill-btn`}
+          style={{ backgroundColor: '#000000', color: '#ffffff' }}
+        >
+          <span style={{ color: '#ffffff' }}>Go to Home</span>
+          <span className={styles.arrow} style={{ color: '#ffffff' }} aria-hidden="true">
+            &rarr;
+          </span>
         </Link>
       </div>
     </section>

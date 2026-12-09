@@ -43,8 +43,8 @@
   gap: 8px;
   padding: 12px 28px;
   border-radius: 9999px;
-  background-color: #000000;
-  color: #ffffff;
+  background-color: #000000 !important;
+  color: #ffffff !important;
   font-family: 'Poppins', sans-serif;
   font-size: 0.9rem;
   font-weight: 500;
@@ -52,9 +52,13 @@
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
+.cta span {
+  color: #ffffff !important;
+}
+
 .cta:hover {
-  background-color: #d07b00;
-  color: #ffffff;
+  background-color: #d07b00 !important;
+  color: #ffffff !important;
   transform: translateY(-1px);
 }
 
