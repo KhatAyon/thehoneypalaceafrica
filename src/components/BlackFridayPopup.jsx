@@ -163,7 +163,7 @@ export default function BlackFridayPopup() {
               lineHeight: 1.5,
             }}
           >
-            10% OFF all curated bundles + 8% OFF 25L Wholesale Gallons — extended until Friday, 4th Dec 2026!
+            10% OFF all curated bundles + 8% OFF 25L Wholesale Gallons — extended until Sunday, 13th Dec 2026!
           </p>
 
           {/* Product Thumbnail Montage */}

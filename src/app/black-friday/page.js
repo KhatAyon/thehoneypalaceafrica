@@ -124,7 +124,7 @@ export default function BlackFridayPublicPage() {
   const WHATSAPP_PHONE = '233502606270';
 
   useEffect(() => {
-    const targetMs = new Date('2026-12-04T23:59:59Z').getTime();
+    const targetMs = new Date('2026-12-13T23:59:59Z').getTime();
     const updateCountdown = () => {
       const diff = Math.max(0, targetMs - Date.now());
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -335,7 +335,7 @@ export default function BlackFridayPublicPage() {
               }}
             >
               <Clock style={{ width: 14, height: 14, color: '#ffa200' }} />
-              <span>Extended until Friday, 4th December 2026 — limited festival allocation.</span>
+              <span>Extended until Sunday, 13th December 2026 — limited festival allocation.</span>
             </div>
           </div>
         </div>
