@@ -9,6 +9,7 @@ import {
   normalizeRefKey,
   internalPushHeaders,
   escapeHtml,
+  assertSafeDocId,
 } from '@/lib/security';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -35,11 +36,18 @@ export async function POST(request) {
       exhibitionSlug
     } = body;
 
-    if (!customerName || !Array.isArray(cartItems) || cartItems.length === 0) {
+    if (!customerName || typeof customerName !== 'string' || !Array.isArray(cartItems) || cartItems.length === 0) {
       return NextResponse.json(
         { success: false, message: 'Customer name and at least one cart item are required.' },
         { status: 400 }
       );
+    }
+
+    if (promoId && !assertSafeDocId(promoId, 'promoId').ok) {
+      return NextResponse.json({ success: false, message: 'Invalid promoId format.' }, { status: 400 });
+    }
+    if (exhibitionId && !assertSafeDocId(exhibitionId, 'exhibitionId').ok) {
+      return NextResponse.json({ success: false, message: 'Invalid exhibitionId format.' }, { status: 400 });
     }
 
     // 0A. Recompute authoritative subtotal & discount server-side from Firestore catalog

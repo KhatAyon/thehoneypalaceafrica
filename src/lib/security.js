@@ -46,6 +46,45 @@ export function isValidPaystackRef(ref) {
   return typeof ref === 'string' && /^[A-Za-z0-9._-]{3,120}$/.test(ref.trim());
 }
 
+/**
+ * Prevents Firestore document path traversal ('/', '..', null bytes) and NoSQL type injection.
+ */
+export function assertSafeDocId(value, label = 'ID') {
+  if (typeof value !== 'string') {
+    return { ok: false, error: `${label} must be a string.` };
+  }
+  const trimmed = value.trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 128 ||
+    trimmed.includes('..') ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('\0') ||
+    !/^[A-Za-z0-9._@+-]+$/.test(trimmed)
+  ) {
+    return { ok: false, error: `Invalid ${label} format.` };
+  }
+  return { ok: true, value: trimmed };
+}
+
+export function assertSafeEmail(value) {
+  if (typeof value !== 'string') {
+    return { ok: false, error: 'Email must be a string.' };
+  }
+  const clean = value.trim().toLowerCase();
+  if (
+    clean.length < 3 ||
+    clean.length > 254 ||
+    clean.includes('/') ||
+    clean.includes('..') ||
+    !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(clean)
+  ) {
+    return { ok: false, error: 'Invalid email address format.' };
+  }
+  return { ok: true, value: clean };
+}
+
 export function normalizeRefKey(ref) {
   return String(ref || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
 }

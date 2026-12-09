@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { db } from '@/lib/firebaseAdmin';
-import { timingSafeEqualStr, internalPushHeaders, normalizeRefKey } from '@/lib/security';
+import { timingSafeEqualStr, internalPushHeaders, normalizeRefKey, assertSafeDocId } from '@/lib/security';
 
 export async function POST(req) {
   try {
@@ -45,9 +45,9 @@ export async function POST(req) {
         orderId = reference.split('_')[0];
       }
 
-      if (!orderId) {
-        console.warn(`[Webhook] No orderId found in transaction reference ${reference} or metadata.`);
-        return NextResponse.json({ success: true, message: 'No order ID mapped. Ignored.' });
+      if (!orderId || !assertSafeDocId(String(orderId), 'orderId').ok) {
+        console.warn(`[Webhook] No valid orderId found in transaction reference ${reference} or metadata.`);
+        return NextResponse.json({ success: true, message: 'No valid order ID mapped. Ignored.' });
       }
 
       if (!db) {

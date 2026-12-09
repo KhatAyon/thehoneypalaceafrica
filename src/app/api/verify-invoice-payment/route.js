@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyPaystackTransaction, internalPushHeaders, normalizeRefKey } from '@/lib/security';
+import { verifyPaystackTransaction, internalPushHeaders, normalizeRefKey, assertSafeDocId } from '@/lib/security';
 
 export async function POST(req) {
   try {
     const { reference, orderId } = await req.json();
 
-    if (!reference || !orderId) {
-      return NextResponse.json({ success: false, error: 'Missing reference or orderId.' }, { status: 400 });
+    const idCheck = assertSafeDocId(orderId, 'Order ID');
+    if (!reference || !idCheck.ok) {
+      return NextResponse.json({ success: false, error: idCheck.ok ? 'Missing payment reference.' : idCheck.error }, { status: 400 });
     }
 
     if (!db) {

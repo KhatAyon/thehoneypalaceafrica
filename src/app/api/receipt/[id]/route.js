@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAccessToken, maskEmail, maskPhone } from '@/lib/security';
+import { verifyAccessToken, maskEmail, maskPhone, assertSafeDocId } from '@/lib/security';
 
 export async function GET(request, { params }) {
   try {
@@ -15,14 +15,16 @@ export async function GET(request, { params }) {
       );
     }
 
-    if (!id) {
+    const decodedId = id ? decodeURIComponent(id) : '';
+    const idCheck = assertSafeDocId(decodedId, 'Receipt ID');
+    if (!idCheck.ok) {
       return NextResponse.json(
-        { success: false, message: 'Receipt ID is required.' },
+        { success: false, message: idCheck.error },
         { status: 400 }
       );
     }
 
-    const cleanId = decodeURIComponent(id).trim();
+    const cleanId = idCheck.value;
 
     let docSnap = null;
     let data = null;

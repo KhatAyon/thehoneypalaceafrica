@@ -1,5 +1,6 @@
 import { db } from '@/lib/firebaseAdmin';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { assertSafeEmail } from '@/lib/security';
 
 export async function POST(request) {
   const limited = checkRateLimit(request, { key: 'newsletter', limit: 8, windowMs: 60_000 });
@@ -8,12 +9,14 @@ export async function POST(request) {
   try {
     const { email } = await request.json();
 
-    if (!email) {
-      return new Response(JSON.stringify({ error: 'Email is required.' }), {
+    const emailCheck = assertSafeEmail(email);
+    if (!emailCheck.ok) {
+      return new Response(JSON.stringify({ error: emailCheck.error }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
     }
+    const cleanEmail = emailCheck.value;
 
     let savedToFirestore = false;
     let savedToSheets = false;
@@ -21,8 +24,8 @@ export async function POST(request) {
     // 1. Write to Firestore if db is available
     if (db) {
       try {
-        await db.collection('subscribers').doc(email.toLowerCase()).set({
-          email: email.toLowerCase(),
+        await db.collection('subscribers').doc(cleanEmail).set({
+          email: cleanEmail,
           subscribedAt: new Date().toISOString(),
         });
         savedToFirestore = true;

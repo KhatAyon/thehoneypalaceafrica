@@ -8,6 +8,7 @@ import {
   normalizeRefKey,
   internalPushHeaders,
   escapeHtml,
+  assertSafeDocId,
 } from '@/lib/security';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -16,6 +17,10 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const { reference, customerName, customerEmail, customerPhone, cartItems, totalAmount, promoId, promoCode } = body;
+
+    if (promoId && !assertSafeDocId(promoId, 'promoId').ok) {
+      return NextResponse.json({ success: false, message: 'Invalid promoId format.' }, { status: 400 });
+    }
 
     // ====================================================================
     // STEP 1: Verify the Paystack transaction server-to-server + server pricing

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAccessToken, maskEmail, maskPhone, maskAddress } from '@/lib/security';
+import { verifyAccessToken, maskEmail, maskPhone, maskAddress, assertSafeDocId } from '@/lib/security';
 
 export async function GET(request, { params }) {
   try {
@@ -15,14 +15,15 @@ export async function GET(request, { params }) {
       );
     }
 
-    if (!id) {
+    const idCheck = assertSafeDocId(id, 'Order ID');
+    if (!idCheck.ok) {
       return NextResponse.json(
-        { success: false, message: 'Order ID is required.' },
+        { success: false, message: idCheck.error },
         { status: 400 }
       );
     }
 
-    const orderDoc = await db.collection('orders').doc(id).get();
+    const orderDoc = await db.collection('orders').doc(idCheck.value).get();
 
     if (!orderDoc.exists) {
       return NextResponse.json(

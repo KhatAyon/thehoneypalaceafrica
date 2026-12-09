@@ -1,23 +1,26 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
 import { PRODUCTS } from '@/context/CartContext';
+import { assertSafeDocId } from '@/lib/security';
 
 export async function GET(request, { params }) {
   try {
     const { slug } = await params;
 
-    if (!slug) {
-      return NextResponse.json({ success: false, message: 'Exhibition slug is required' }, { status: 400 });
+    const slugCheck = assertSafeDocId(slug, 'Exhibition slug');
+    if (!slugCheck.ok) {
+      return NextResponse.json({ success: false, message: slugCheck.error }, { status: 400 });
     }
+    const safeSlug = slugCheck.value;
 
     if (!db) {
       return NextResponse.json({ success: false, message: 'Database is not initialized' }, { status: 500 });
     }
 
     // 1. Find Exhibition by Doc ID or Slug
-    let exDoc = await db.collection('exhibitions').doc(slug).get();
+    let exDoc = await db.collection('exhibitions').doc(safeSlug).get();
     if (!exDoc.exists) {
-      const snap = await db.collection('exhibitions').where('slug', '==', slug).limit(1).get();
+      const snap = await db.collection('exhibitions').where('slug', '==', safeSlug).limit(1).get();
       if (!snap.empty) {
         exDoc = snap.docs[0];
       }
