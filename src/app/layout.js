@@ -1,5 +1,5 @@
 import HoneyBotWidget from '@/components/HoneyBotWidget';
-import BlackFridayPopup from '@/components/BlackFridayPopup';
+import ChristmasPopup from '@/components/ChristmasPopup';
 import './globals.css';
 import { headers } from 'next/headers';
 import { CartProvider } from '@/context/CartContext';
@@ -75,7 +75,7 @@ export default async function RootLayout({ children }) {
 
           {/* Persistent E-commerce Overlays */}
           <CartDrawer />
-          <BlackFridayPopup />
+          <ChristmasPopup />
           {/* Floating HoneyBot AI Concierge Widget */}
           <HoneyBotWidget />
         </CartProvider>

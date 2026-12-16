@@ -280,12 +280,12 @@ export default function Home() {
       </section>
 
       {/* ==========================================================================
-           BLACK FRIDAY DEALS SPOTLIGHT SECTION
+           CHRISTMAS DEALS SPOTLIGHT SECTION
            ========================================================================== */}
       <section 
         className="black-friday-spotlight-section" 
         style={{ 
-          background: 'radial-gradient(ellipse at top, #1c1505 0%, #0a0a0a 70%)', 
+          background: 'radial-gradient(ellipse at top, #281108 0%, #0a0a0a 70%)', 
           borderBottom: '1.5px solid rgba(255, 162, 0, 0.25)', 
           borderTop: '1.5px solid rgba(255, 162, 0, 0.25)', 
           padding: '70px 0', 
@@ -302,26 +302,26 @@ export default function Home() {
             viewport={{ once: true, amount: 0.15, margin: "-40px" }}
             style={{ marginBottom: '40px' }}
           >
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#ef4444', color: '#ffffff', padding: '6px 16px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '14px', boxShadow: '0 4px 15px rgba(239, 68, 68, 0.35)' }}>
-              <i className="fas fa-fire"></i> Official Black Friday Mega Sale
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#dc2626', color: '#ffffff', padding: '6px 16px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '14px', boxShadow: '0 4px 15px rgba(220, 38, 38, 0.35)' }}>
+              <i className="fas fa-gift"></i> Official Christmas Mega Sale • Sat 19th – 31st Dec
             </div>
             <h2 style={{ color: '#ffffff', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 900, letterSpacing: '-0.5px', margin: '0 0 12px' }}>
-              Pure Honey Holiday Bundles <br />
+              Christmas Honey Gift Bundles <br />
               <span style={{ background: 'linear-gradient(90deg, #ffa200, #fbbf24)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                 10% Off All Bundles • 8% Off 25L
               </span>
             </h2>
             <p style={{ color: '#d4d4d8', maxWidth: '680px', margin: '0 auto 24px', fontSize: '1rem', lineHeight: '1.6' }}>
-              Pure raw Ghanaian honey paired into luxury gift duos, family gallons, and collector reserve packs — at our lowest Black Friday pricing.
+              Pure raw Ghanaian honey paired into festive gift duos, family gallons, and collector reserve packs — at our Black Friday rates from Saturday, 19th December through year-end.
             </p>
             
             <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
               <Link 
-                href="/black-friday" 
+                href="/christmas" 
                 className="btn btn-primary" 
                 style={{ borderRadius: '50px', padding: '14px 34px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', gap: '10px', boxShadow: '0 4px 20px rgba(255, 162, 0, 0.3)' }}
               >
-                <span>Read More &amp; Order Deals</span>
+                <span>View Christmas Deals</span>
                 <i className="fas fa-arrow-right"></i>
               </Link>
               <Link 
@@ -351,7 +351,7 @@ export default function Home() {
                   <span style={{ color: '#ffa200', fontSize: '1.5rem', fontWeight: 900 }}>₵121.50</span>
                   <span style={{ color: '#71717a', textDecoration: 'line-through', fontSize: '0.9rem' }}>₵135.00</span>
                 </div>
-                <Link href="/black-friday" style={{ display: 'block', textAlign: 'center', background: '#ffa200', color: '#000', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
+                <Link href="/christmas" style={{ display: 'block', textAlign: 'center', background: '#ffa200', color: '#000', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
                   Read More &amp; Order &gt;
                 </Link>
               </div>
@@ -372,7 +372,7 @@ export default function Home() {
                   <span style={{ color: '#ffa200', fontSize: '1.5rem', fontWeight: 900 }}>₵265.50</span>
                   <span style={{ color: '#71717a', textDecoration: 'line-through', fontSize: '0.9rem' }}>₵295.00</span>
                 </div>
-                <Link href="/black-friday" style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
+                <Link href="/christmas" style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
                   Read More &amp; Order &gt;
                 </Link>
               </div>
@@ -393,7 +393,7 @@ export default function Home() {
                   <span style={{ color: '#ffa200', fontSize: '1.5rem', fontWeight: 900 }}>₵535.50</span>
                   <span style={{ color: '#71717a', textDecoration: 'line-through', fontSize: '0.9rem' }}>₵595.00</span>
                 </div>
-                <Link href="/black-friday" style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
+                <Link href="/christmas" style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
                   Read More &amp; Order &gt;
                 </Link>
               </div>
@@ -414,7 +414,7 @@ export default function Home() {
                   <span style={{ color: '#ffa200', fontSize: '1.5rem', fontWeight: 900 }}>₵657.00</span>
                   <span style={{ color: '#71717a', textDecoration: 'line-through', fontSize: '0.9rem' }}>₵730.00</span>
                 </div>
-                <Link href="/black-friday" style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
+                <Link href="/christmas" style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 800, padding: '10px 0', borderRadius: '12px', textDecoration: 'none', fontSize: '0.85rem' }}>
                   Read More &amp; Order &gt;
                 </Link>
               </div>

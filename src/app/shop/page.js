@@ -168,7 +168,7 @@ const SIZES = [
 
 const DEFAULT_SHOP_BUNDLES = [
   {
-    id: 'pkg-bf-artisanal-duo',
+    id: 'pkg-xmas-artisanal-duo',
     name: 'The Artisanal Duo',
     badge: '10% OFF • Save ₵13.50',
     description: 'Special artisan honey pairing featuring our signature Premium 500ml Jar and Hexagonal Premium 380ml Jar.',
@@ -184,7 +184,7 @@ const DEFAULT_SHOP_BUNDLES = [
     ]
   },
   {
-    id: 'pkg-bf-family-value',
+    id: 'pkg-xmas-family-value',
     name: 'Family Value Pack',
     badge: '10% OFF • Save ₵29.50',
     description: 'High-value household stock pairing a 2.5L gallon with essential family bottles.',
@@ -201,7 +201,7 @@ const DEFAULT_SHOP_BUNDLES = [
     ]
   },
   {
-    id: 'pkg-bf-mega-family',
+    id: 'pkg-xmas-mega-family',
     name: 'The Mega Family Bundle',
     badge: '10% OFF • Save ₵59.50',
     description: 'Ultimate bulk reserve featuring 4.5L & 2.5L gallons alongside 1L & 500ml daily bottles.',
@@ -219,7 +219,7 @@ const DEFAULT_SHOP_BUNDLES = [
     ]
   },
   {
-    id: 'pkg-bf-ultimate-reserve',
+    id: 'pkg-xmas-ultimate-reserve',
     name: 'Ultimate Honey Reserve',
     badge: '10% OFF • Save ₵73',
     description: 'Complete connoisseur collection covering artisanal jars, retail bottles, and bulk commercial gallons.',
@@ -239,7 +239,7 @@ const DEFAULT_SHOP_BUNDLES = [
     ]
   },
   {
-    id: 'pkg-bf-25l-gallon',
+    id: 'pkg-xmas-25l-gallon',
     name: '25L Honey Gallon (Wholesale)',
     badge: '8% OFF • Save ₵120',
     description: '25-Litre food-grade jerrican of 100% raw Ghanaian multifloral honey for commercial kitchens & bulk buyers.',
@@ -765,7 +765,7 @@ export default function ShopPage() {
                 >
                   <div className="category-item-left">
                     <i className="fas fa-fire" style={{ color: "#ef4444" }}></i>
-                    <span style={{ fontWeight: 800, color: activeCategory === 'bundles' ? '#ffa200' : '#18181b' }}>🔥 Black Friday Deals</span>
+                    <span style={{ fontWeight: 800, color: activeCategory === 'bundles' ? '#ffa200' : '#18181b' }}>🎄 Christmas Deals</span>
                   </div>
                   <span className="category-badge" style={{ background: "#ef4444", color: "#ffffff", fontWeight: 900 }}>{bundles.length}</span>
                 </li>
@@ -1027,14 +1027,14 @@ export default function ShopPage() {
                     <div className="theme-dark-section" style={{ background: '#0a0a0a', border: '1.5px solid #ffa200', borderRadius: '20px', padding: '20px', marginBottom: '28px', color: '#fff', boxShadow: '0 8px 24px rgba(0,0,0,0.15)' }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
                         <div>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#ef4444', color: '#fff', fontSize: '0.7rem', fontWeight: 900, textTransform: 'uppercase', padding: '3px 10px', borderRadius: '999px', letterSpacing: '0.5px', marginBottom: '6px' }}>
-                            <i className="fas fa-fire"></i> Black Friday Deals Live
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#dc2626', color: '#fff', fontSize: '0.7rem', fontWeight: 900, textTransform: 'uppercase', padding: '3px 10px', borderRadius: '999px', letterSpacing: '0.5px', marginBottom: '6px' }}>
+                            <i className="fas fa-gift"></i> Christmas Deals • Sat 19th – 31st Dec
                           </div>
                           <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, color: '#ffffff' }}>
-                            Special Black Friday Bundles &amp; Combos
+                            Special Christmas Bundles &amp; Combos
                           </h3>
                           <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#d4d4d8' }}>
-                            10% OFF all curated bundles &amp; 8% OFF 25L Gallons. Limited holiday supplies available.
+                            10% OFF all curated bundles &amp; 8% OFF 25L Gallons from Sat, 19th Dec until Dec 31.
                           </p>
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
@@ -1048,7 +1048,7 @@ export default function ShopPage() {
                             <i className="fas fa-arrow-right"></i>
                           </button>
                           <Link
-                            href="/black-friday"
+                            href="/christmas"
                             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '0.8rem', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 700, borderRadius: '999px', textDecoration: 'none', border: '1px solid rgba(255,255,255,0.2)' }}
                           >
                             <span>Dedicated Deals Page</span>

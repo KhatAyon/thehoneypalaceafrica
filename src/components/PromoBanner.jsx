@@ -13,8 +13,8 @@ export default function PromoBanner() {
             <p>Experience the pure, organic sweetness of Northern Ghana's finest yields today.</p>
             
             <div className="promo-buttons">
-              <Link href="/black-friday" className="btn btn-white-solid" style={{ background: '#000000', color: '#ffa200', borderColor: '#ffa200', fontWeight: 800 }}>
-                🔥 Black Friday Deals (10% OFF Bundles • 8% OFF 25L)
+              <Link href="/christmas" className="btn btn-white-solid" style={{ background: '#000000', color: '#ffa200', borderColor: '#ffa200', fontWeight: 800 }}>
+                🎄 Christmas Deals (10% OFF Bundles • 8% OFF 25L)
               </Link>
               <Link href="/shop" className="btn btn-white-solid">
                 Shop All Honey

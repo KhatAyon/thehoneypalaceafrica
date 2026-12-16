@@ -22,6 +22,21 @@ const FALLBACK_CATALOG_PRICES = {
   'pkg-bf-mega-family': 535.50,
   'pkg-bf-ultimate-reserve': 657.00,
   'pkg-bf-25l-gallon': 1380.00,
+  'bundle-pkg-bf-artisanal-duo': 121.50,
+  'bundle-pkg-bf-family-value': 265.50,
+  'bundle-pkg-bf-mega-family': 535.50,
+  'bundle-pkg-bf-ultimate-reserve': 657.00,
+  'bundle-pkg-bf-25l-gallon': 1380.00,
+  'pkg-xmas-artisanal-duo': 121.50,
+  'pkg-xmas-family-value': 265.50,
+  'pkg-xmas-mega-family': 535.50,
+  'pkg-xmas-ultimate-reserve': 657.00,
+  'pkg-xmas-25l-gallon': 1380.00,
+  'bundle-pkg-xmas-artisanal-duo': 121.50,
+  'bundle-pkg-xmas-family-value': 265.50,
+  'bundle-pkg-xmas-mega-family': 535.50,
+  'bundle-pkg-xmas-ultimate-reserve': 657.00,
+  'bundle-pkg-xmas-25l-gallon': 1380.00,
 };
 
 export function escapeHtml(value) {
@@ -164,7 +179,10 @@ export async function computeServerCartTotal(db, cartItems, promoId = null, exhi
       packagesSnap.forEach((doc) => {
         const d = doc.data();
         const p = Number(d.package_price ?? d.promoPrice ?? d.price ?? 0);
-        if (p > 0) priceMap.set(doc.id, p);
+        if (p > 0) {
+          priceMap.set(doc.id, p);
+          priceMap.set(`bundle-${doc.id}`, p);
+        }
       });
       if (exhibitionId) {
         const exSnap = await db.collection('exhibitions').doc(String(exhibitionId)).get();

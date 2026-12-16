@@ -24,10 +24,14 @@ export async function GET() {
 
     const pkgSnap = await db.collection("promo_packages").get();
     const bundles = [];
+    const now = new Date();
 
     pkgSnap.forEach(doc => {
       const data = doc.data();
       if (data.isActive === false || data.showOnline === false) {
+        return;
+      }
+      if (data.validUntil && new Date(data.validUntil) < now) {
         return;
       }
 
@@ -60,6 +64,9 @@ export async function GET() {
         name: data.name,
         badge: data.badge || (savings > 0 ? `Save ₵${savings.toFixed(0)}` : null),
         description: data.description || "",
+        campaign: data.campaign || null,
+        validFrom: data.validFrom || null,
+        validUntil: data.validUntil || null,
         package_price: packagePrice,
         regular_total: regularTotal,
         savings,
