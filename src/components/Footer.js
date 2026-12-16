@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import ChristmasFooterDecoration from '@/components/ChristmasFooterDecoration';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -202,6 +203,7 @@ export default function Footer() {
           <span className="copyright-rights">Copyright &copy; 2022 All rights reserved.</span>
         </div>
       </div>
+      <ChristmasFooterDecoration />
     </footer>
   );
 }

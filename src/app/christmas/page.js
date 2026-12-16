@@ -147,7 +147,7 @@ export default function ChristmasPublicPage() {
   const [packages, setPackages] = useState(CHRISTMAS_PACKAGES);
   const [copiedId, setCopiedId] = useState(null);
   const [qrModalPkg, setQrModalPkg] = useState(null);
-  const [timeState, setTimeState] = useState(computeCountdownState);
+  const [timeState, setTimeState] = useState({ phase: 'upcoming', days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   const WHATSAPP_PHONE = '233502606270';
 
