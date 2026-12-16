@@ -1,5 +1,6 @@
 import HoneyBotWidget from '@/components/HoneyBotWidget';
 import ChristmasPopup from '@/components/ChristmasPopup';
+import ChristmasSnowfall from '@/components/ChristmasSnowfall';
 import './globals.css';
 import { headers } from 'next/headers';
 import { CartProvider } from '@/context/CartContext';
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }) {
           <Footer />
 
           {/* Persistent E-commerce Overlays */}
+          <ChristmasSnowfall />
           <CartDrawer />
           <ChristmasPopup />
           {/* Floating HoneyBot AI Concierge Widget */}
