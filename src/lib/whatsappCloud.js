@@ -197,6 +197,50 @@ export async function sendWhatsAppTemplate(to, { templateName, languageCode = 'e
   });
 }
 
+export const ALLOWED_IMAGE_HOSTS = [
+  'thehoneypalaceafrica.com',
+  'www.thehoneypalaceafrica.com',
+  'firebasestorage.googleapis.com',
+  'res.cloudinary.com',
+];
+
+export function isAllowedWhatsAppImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    const allowed =
+      ALLOWED_IMAGE_HOSTS.includes(host) || host.endsWith('.firebasestorage.app');
+    return allowed ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+export async function sendWhatsAppImage(to, { imageUrl, caption = '' } = {}) {
+  const target = resolveRecipientTarget(to);
+  if (!target) {
+    return { ok: false, error: 'Invalid recipient phone number or user ID.' };
+  }
+  const cleanUrl = isAllowedWhatsAppImageUrl(imageUrl);
+  if (!cleanUrl) {
+    return { ok: false, error: 'Image URL must be a valid HTTPS URL on an approved host.' };
+  }
+  const cleanCaption = String(caption || '').trim().slice(0, 1024);
+
+  return callGraphMessages({
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    [target.field]: target.value,
+    type: 'image',
+    image: {
+      link: cleanUrl,
+      ...(cleanCaption ? { caption: cleanCaption } : {}),
+    },
+  });
+}
+
 export async function markWhatsAppMessageRead(messageId) {
   if (!messageId) return;
   const token = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();

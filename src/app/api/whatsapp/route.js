@@ -6,6 +6,7 @@ import {
   isValidBsuid,
   verifyMetaSignature,
   sendWhatsAppText,
+  sendWhatsAppImage,
   markWhatsAppMessageRead,
 } from '@/lib/whatsappCloud';
 import { generateWhatsAppBotReply } from '@/lib/whatsappBot';
@@ -309,6 +310,53 @@ export async function POST(req) {
                 unread: true,
                 link: '/communications',
               }).catch(() => {});
+            }
+
+            // Send any requested product photos (up to 3) after the text reply
+            if (Array.isArray(botRes.imagesToSend) && botRes.imagesToSend.length > 0) {
+              for (const img of botRes.imagesToSend.slice(0, 3)) {
+                const imgRes = await sendWhatsAppImage(replyTarget, {
+                  imageUrl: img.imageUrl,
+                  caption: img.caption,
+                });
+                console.log(
+                  '[WhatsApp Webhook] Bot image sent:',
+                  JSON.stringify({
+                    convId,
+                    productId: img.productId,
+                    ok: imgRes.ok,
+                    error: imgRes.error || null,
+                  })
+                );
+                const imgTime = new Date().toISOString();
+                const imgMsgId = imgRes.messageId || `bot-img-${Date.now().toString(36)}-${img.productId}`;
+                await convRef.collection('messages').doc(imgMsgId).set({
+                  id: imgMsgId,
+                  waMessageId: imgRes.messageId || null,
+                  direction: 'outbound',
+                  sender: 'bot',
+                  senderName: 'HoneyBot AI',
+                  type: 'image',
+                  text: img.caption,
+                  status: imgRes.ok ? 'sent' : 'failed',
+                  timestamp: imgTime,
+                  metadata: {
+                    imageUrl: img.imageUrl,
+                    productId: img.productId,
+                    productName: img.name,
+                    ...(imgRes.error ? { sendError: imgRes.error } : {}),
+                  },
+                });
+                await convRef.set(
+                  {
+                    lastMessage: `Photo: ${img.name}`.slice(0, 200),
+                    lastMessageDirection: 'outbound_bot',
+                    lastMessageAt: imgTime,
+                    updatedAt: imgTime,
+                  },
+                  { merge: true }
+                );
+              }
             }
           } catch (err) {
             console.error('[WhatsApp Webhook] Message processing error:', err.message);

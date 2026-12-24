@@ -5,6 +5,15 @@ import { computeServerCartTotal, internalPushHeaders } from '@/lib/security';
 const SHOP_BASE_URL = 'https://thehoneypalaceafrica.com';
 const INVENTORY_PUSH_URL = 'https://inventory.thehoneypalaceafrica.com/api/send-push-notification';
 
+function toPublicImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('https://')) return trimmed;
+  if (trimmed.startsWith('/')) return `${SHOP_BASE_URL}${trimmed}`;
+  return '';
+}
+
 async function loadLiveCatalogSummary() {
   if (!db) {
     return { text: 'Live catalog unavailable — use default official price list.', catalogMap: new Map() };
@@ -19,17 +28,23 @@ async function loadLiveCatalogSummary() {
     const lines = [];
     const catalogMap = new Map();
 
-    lines.push('LIVE PRODUCTS (use exact product id in CREATE_ORDER):');
+    lines.push('LIVE PRODUCTS (use exact product id in CREATE_ORDER and SEND_IMAGES):');
     prodSnap.forEach((doc) => {
       const p = doc.data() || {};
       const price = Number(p.sellingPrice ?? p.price ?? 0);
       const stock = Number(p.stockLevel ?? 0);
       const name = p.name || doc.id;
+      const imageUrl = toPublicImageUrl(p.image || p.imageUrl || p.img || p.photo || '');
       if (price > 0) {
-        catalogMap.set(doc.id, { id: doc.id, name, price });
-        lines.push(`• id="${doc.id}" | ${name} | GHS ${price.toFixed(2)} | ${stock > 0 ? `In stock (${stock})` : 'Out of stock'}`);
+        catalogMap.set(doc.id, { id: doc.id, name, price, imageUrl });
+        lines.push(
+          `• id="${doc.id}" | ${name} | GHS ${price.toFixed(2)} | ${stock > 0 ? `In stock (${stock})` : 'Out of stock'}${imageUrl ? ' | has photo' : ''}`
+        );
       }
     });
+
+    const defaultBottleImg = catalogMap.get('bottle-1l')?.imageUrl || '';
+    const defaultGallonImg = catalogMap.get('gallon-25l')?.imageUrl || defaultBottleImg;
 
     const now = new Date();
     const activePromos = [];
@@ -39,7 +54,9 @@ async function loadLiveCatalogSummary() {
       if (d.validUntil && new Date(d.validUntil) < now) return;
       const price = Number(d.package_price ?? d.promoPrice ?? d.price ?? 0);
       if (price > 0) {
-        catalogMap.set(doc.id, { id: doc.id, name: d.name || doc.id, price });
+        const promoFallback = /25l/i.test(d.name || doc.id) ? defaultGallonImg : defaultBottleImg;
+        const imageUrl = toPublicImageUrl(d.image || d.imageUrl || d.bannerImage || '') || promoFallback;
+        catalogMap.set(doc.id, { id: doc.id, name: d.name || doc.id, price, imageUrl });
         const windowNote = d.validFrom && new Date(d.validFrom) > now ? ` (Starts ${d.validFrom.slice(0, 10)})` : '';
         activePromos.push(`• id="${doc.id}" | ${d.name} | Promo GHS ${price.toFixed(2)} (Reg GHS ${Number(d.regular_total || price).toFixed(2)}) | ${d.badge || ''}${windowNote}`);
       }
@@ -165,6 +182,7 @@ export async function createWhatsAppOrder({
     ? 'Store Pickup — GreenField Estate, Amrahia - Accra'
     : String(deliveryAddress || 'To be confirmed').trim().slice(0, 300);
   const nowIso = new Date().toISOString();
+  const formattedPhone = /^\d{10,15}$/.test(String(waId || '')) ? `+${waId}` : '';
 
   await db.collection('orders').doc(orderNumber).set({
     orderId: orderNumber,
@@ -172,8 +190,9 @@ export async function createWhatsAppOrder({
     customerName: cleanName,
     customerEmail: '',
     email: '',
-    customerPhone: `+${waId}`,
-    phone: `+${waId}`,
+    customerPhone: formattedPhone,
+    phone: formattedPhone,
+    waId: String(waId || ''),
     deliveryAddress: cleanAddress,
     deliveryType: cleanType,
     orderType: cleanType,
@@ -186,6 +205,7 @@ export async function createWhatsAppOrder({
     totalAmount,
     status: 'awaiting_payment',
     channel: 'whatsapp',
+    source: 'whatsapp',
     paymentMethod: 'Paystack / MoMo',
     paymentStatus: 'pending',
     placed_at: nowIso,
@@ -369,6 +389,11 @@ TAKING ORDERS IN WHATSAPP (IMPORTANT):
 [[CREATE_ORDER:{"customerName":"Full Name","deliveryType":"delivery","deliveryAddress":"East Legon, Accra","items":[{"id":"bottle-1l","quantity":2}]}]]
 - Only use "delivery" or "pickup" for deliveryType. Never emit [[CREATE_ORDER:...]] until all 3 details are explicitly confirmed.
 
+SENDING PRODUCT PHOTOS (IMPORTANT):
+- When a customer asks to see a photo, picture, or image of any product (e.g. "send me a picture of the 1L bottle", "show me your jars", "how does the 25L gallon look?"), briefly describe the product(s) and append THIS exact tag on the very last line with up to 3 exact IDs from LIVE PRODUCTS:
+[[SEND_IMAGES:["bottle-1l","hexagonal-premium-jar-380ml"]]]
+- Do NOT say you cannot send photos — we automatically send the real product images when you emit [[SEND_IMAGES:[...]]].
+
 GUARDRAILS:
 - Only answer topics related to The Honey Palace Africa, honey, beekeeping, orders, promos, and delivery.`;
 
@@ -471,8 +496,73 @@ GUARDRAILS:
     }
   }
 
+  // Check for [[SEND_IMAGES:[...]]] tag
+  let requestedImageIds = [];
+  const imageTagMatch = finalReply.match(/\[\[SEND_IMAGES:(\[[\s\S]*?\])\]\]/);
+  if (imageTagMatch) {
+    finalReply = finalReply.replace(imageTagMatch[0], '').trim();
+    try {
+      const parsedIds = JSON.parse(imageTagMatch[1]);
+      if (Array.isArray(parsedIds)) {
+        requestedImageIds = parsedIds.map((id) => String(id || '').trim()).filter(Boolean);
+      }
+    } catch (err) {
+      console.warn('[WhatsAppBot] Image tag parse warning:', err.message);
+    }
+  }
+
+  // Deterministic fallback when customer explicitly asks for photos/images
+  const wantsPhotos = /\b(pic|pics|picture|pictures|photo|photos|image|images|show me|how does .+ look|see the .+ bottle|see the .+ jar|see the .+ gallon)\b/i.test(cleanText);
+  if (wantsPhotos && requestedImageIds.length === 0) {
+    const keywordMap = [
+      { re: /\b250\s?ml\b/i, id: 'bottle-250ml' },
+      { re: /\b500\s?ml\s+jar\b/i, id: 'premium-500ml-jar-500-ml' },
+      { re: /\b500\s?ml\b/i, id: 'bottle-500ml' },
+      { re: /\b(1\s?l|1\s?liter|1\s?litre)\b/i, id: 'bottle-1l' },
+      { re: /\b(380\s?ml|hex|hexagonal)\b/i, id: 'hexagonal-premium-jar-380ml' },
+      { re: /\b2\.5\s?l\b/i, id: 'gallon-2.5l' },
+      { re: /\b4\.5\s?l\b/i, id: 'gallon-4.5l' },
+      { re: /\b25\s?l\b/i, id: 'gallon-25l' },
+      { re: /\bsachet/i, id: 'sachet' },
+    ];
+    for (const entry of keywordMap) {
+      if (entry.re.test(cleanText) && catalogMap.has(entry.id) && !requestedImageIds.includes(entry.id)) {
+        requestedImageIds.push(entry.id);
+      }
+    }
+    if (requestedImageIds.length === 0 && /\bjar/i.test(cleanText)) {
+      if (catalogMap.has('hexagonal-premium-jar-380ml')) requestedImageIds.push('hexagonal-premium-jar-380ml');
+      if (catalogMap.has('premium-500ml-jar-500-ml')) requestedImageIds.push('premium-500ml-jar-500-ml');
+    }
+    if (requestedImageIds.length === 0 && /\bgallon/i.test(cleanText)) {
+      if (catalogMap.has('gallon-2.5l')) requestedImageIds.push('gallon-2.5l');
+      if (catalogMap.has('gallon-4.5l')) requestedImageIds.push('gallon-4.5l');
+      if (catalogMap.has('gallon-25l')) requestedImageIds.push('gallon-25l');
+    }
+    if (requestedImageIds.length === 0 && /\b(product|products|honey|bottle|bottles|option|options|all|catalog)\b/i.test(cleanText)) {
+      requestedImageIds = ['bottle-1l', 'hexagonal-premium-jar-380ml', 'gallon-4.5l'].filter((id) => catalogMap.has(id));
+    }
+  }
+
+  const seenImgIds = new Set();
+  const imagesToSend = [];
+  for (const id of requestedImageIds) {
+    if (imagesToSend.length >= 3 || seenImgIds.has(id)) continue;
+    const item = catalogMap.get(id);
+    if (item?.imageUrl) {
+      seenImgIds.add(id);
+      imagesToSend.push({
+        productId: item.id,
+        name: item.name,
+        imageUrl: item.imageUrl,
+        caption: `*${item.name}* — GHS ${Number(item.price).toFixed(2)}\nOrder right here or online: ${SHOP_BASE_URL}/shop`,
+      });
+    }
+  }
+
   return {
     reply: finalReply,
-    metadata: orderMeta || { action: 'ai_reply' },
+    imagesToSend,
+    metadata: orderMeta || (imagesToSend.length > 0 ? { action: 'product_images', count: imagesToSend.length } : { action: 'ai_reply' }),
   };
 }
