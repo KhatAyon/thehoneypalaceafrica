@@ -13,6 +13,17 @@ import { generateWhatsAppBotReply } from '@/lib/whatsappBot';
 
 export const dynamic = 'force-dynamic';
 
+const BOT_AUTO_RESUME_MS = 10 * 60 * 1000;
+
+function isBotPauseActive(conv) {
+  if (!conv?.botPaused) return false;
+  const refIso = conv.lastStaffMessageAt || conv.botPausedAt || conv.updatedAt || conv.lastMessageAt;
+  if (!refIso) return false;
+  const refTs = new Date(refIso).getTime();
+  if (!Number.isFinite(refTs) || refTs <= 0) return false;
+  return Date.now() - refTs < BOT_AUTO_RESUME_MS;
+}
+
 /**
  * GET /api/whatsapp — Meta Webhook Verification Challenge
  */
@@ -203,6 +214,10 @@ export async function POST(req) {
               metadata: {},
             });
 
+            const isResumeCommand = /^(bot|resume bot|ai|menu|start over)$/i.test(inboundText);
+            const stillPaused = isBotPauseActive(existingConv);
+            const autoResumed = Boolean(existingConv.botPaused) && !stillPaused;
+
             const currentUnread = Number(existingConv.unreadCount || 0);
             await convRef.set(
               {
@@ -211,7 +226,8 @@ export async function POST(req) {
                 bsuid: bsuid || existingConv.bsuid || '',
                 username: username || existingConv.username || '',
                 customerName,
-                botPaused: Boolean(existingConv.botPaused),
+                botPaused: stillPaused && !isResumeCommand,
+                ...(autoResumed || isResumeCommand ? { botPausedAt: null } : {}),
                 lastMessage: inboundText.slice(0, 200),
                 lastMessageDirection: 'inbound',
                 lastMessageAt: nowIso,
@@ -226,10 +242,12 @@ export async function POST(req) {
             // Mark inbound message as read (non-blocking)
             markWhatsAppMessageRead(wamid).catch(() => {});
 
-            const isResumeCommand = /^(bot|resume bot|ai|menu|start over)$/i.test(inboundText);
+            if (autoResumed) {
+              console.log('[WhatsApp Webhook] Auto-resumed AI bot after 10m inactivity for', convId);
+            }
 
-            // Respect human takeover unless customer explicitly asks for BOT
-            if (existingConv.botPaused && !isResumeCommand) {
+            // Respect human takeover for 10 min unless customer explicitly asks for BOT
+            if (stillPaused && !isResumeCommand) {
               console.log('[WhatsApp Webhook] Bot paused for', convId, '— notified staff only');
               await db.collection('notifications').add({
                 title: `💬 WhatsApp reply from ${customerName}`,
@@ -298,8 +316,14 @@ export async function POST(req) {
               lastMessageAt: replyTime,
               updatedAt: replyTime,
             };
-            if (botRes.pauseBot) convUpdates.botPaused = true;
-            if (botRes.resumeBot) convUpdates.botPaused = false;
+            if (botRes.pauseBot) {
+              convUpdates.botPaused = true;
+              convUpdates.botPausedAt = replyTime;
+            }
+            if (botRes.resumeBot) {
+              convUpdates.botPaused = false;
+              convUpdates.botPausedAt = null;
+            }
             await convRef.set(convUpdates, { merge: true });
 
             if (botRes.notifyStaff) {
