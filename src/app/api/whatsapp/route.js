@@ -53,10 +53,19 @@ function extractInboundText(msg) {
  * POST /api/whatsapp — Meta WhatsApp Cloud API Inbound Webhook
  */
 export async function POST(req) {
-  const rawBody = await req.text();
+  const rawBuf = Buffer.from(await req.arrayBuffer());
+  const rawBody = rawBuf.toString('utf8');
   const signature = req.headers.get('x-hub-signature-256');
 
-  if (!verifyMetaSignature(rawBody, signature)) {
+  if (!verifyMetaSignature(rawBuf, signature)) {
+    console.warn(
+      '[WhatsApp Webhook] Invalid signature',
+      JSON.stringify({
+        hasSig: Boolean(signature),
+        sigPrefix: signature ? signature.slice(0, 12) : null,
+        bodyBytes: rawBuf.length,
+      })
+    );
     return NextResponse.json({ success: false, error: 'Invalid webhook signature' }, { status: 401 });
   }
 
@@ -64,8 +73,19 @@ export async function POST(req) {
   try {
     payload = JSON.parse(rawBody);
   } catch {
+    console.warn('[WhatsApp Webhook] Invalid JSON body', JSON.stringify({ bodyBytes: rawBuf.length }));
     return NextResponse.json({ success: false, error: 'Invalid JSON' }, { status: 400 });
   }
+
+  const summary = (Array.isArray(payload?.entry) ? payload.entry : []).flatMap((e) =>
+    (Array.isArray(e.changes) ? e.changes : []).map((c) => ({
+      field: c.field || null,
+      messages: Array.isArray(c.value?.messages) ? c.value.messages.length : 0,
+      statuses: Array.isArray(c.value?.statuses) ? c.value.statuses.length : 0,
+      phoneNumberId: c.value?.metadata?.phone_number_id || null,
+    }))
+  );
+  console.log('[WhatsApp Webhook] Received:', JSON.stringify({ object: payload?.object || null, summary }));
 
   if (payload?.object !== 'whatsapp_business_account') {
     return NextResponse.json({ success: true, ignored: true });
@@ -115,7 +135,13 @@ export async function POST(req) {
           try {
             const waId = normalizePhoneToWaId(msg.from);
             const wamid = msg.id;
-            if (!waId || !wamid) continue;
+            if (!waId || !wamid) {
+              console.warn(
+                '[WhatsApp Webhook] Skipping message with missing waId/wamid',
+                JSON.stringify({ rawFrom: msg.from || null, hasId: Boolean(wamid), type: msg.type || null })
+              );
+              continue;
+            }
 
             const convRef = db.collection('whatsapp_conversations').doc(waId);
             const inboundMsgRef = convRef.collection('messages').doc(wamid);
@@ -169,6 +195,7 @@ export async function POST(req) {
 
             // Respect human takeover unless customer explicitly asks for BOT
             if (existingConv.botPaused && !isResumeCommand) {
+              console.log('[WhatsApp Webhook] Bot paused for', waId, '— notified staff only');
               await db.collection('notifications').add({
                 title: `💬 WhatsApp reply from ${customerName}`,
                 message: inboundText.slice(0, 140),
@@ -201,6 +228,10 @@ export async function POST(req) {
             });
 
             const sendResult = await sendWhatsAppText(waId, botRes.reply);
+            console.log(
+              '[WhatsApp Webhook] Bot reply result:',
+              JSON.stringify({ waId, ok: sendResult.ok, error: sendResult.error || null })
+            );
             const replyTime = new Date().toISOString();
             const outboundId = sendResult.messageId || `bot-${Date.now().toString(36)}`;
 

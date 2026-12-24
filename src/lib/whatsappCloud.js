@@ -57,10 +57,13 @@ export function verifyMetaSignature(rawBody, signatureHeader) {
     return false;
   }
 
-  const expectedHex = crypto
-    .createHmac('sha256', appSecret)
-    .update(rawBody, 'utf8')
-    .digest('hex');
+  const hmac = crypto.createHmac('sha256', appSecret);
+  if (Buffer.isBuffer(rawBody)) {
+    hmac.update(rawBody);
+  } else {
+    hmac.update(String(rawBody || ''), 'utf8');
+  }
+  const expectedHex = hmac.digest('hex');
   const providedHex = signatureHeader.slice(7).trim();
 
   const a = Buffer.from(expectedHex, 'utf8');
