@@ -105,14 +105,14 @@ export default function Footer() {
             <h4>Quick Links</h4>
             <ul className="footer-links">
               <li>
-                <a href="#">
+                <Link href="/privacy-policy">
                   <span className="chevron">&rsaquo;</span> Privacy Policy
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#">
+                <Link href="/terms-of-service">
                   <span className="chevron">&rsaquo;</span> Term Of Service
-                </a>
+                </Link>
               </li>
               <li>
                 <Link href="/blog">
