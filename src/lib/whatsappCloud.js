@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-export const WHATSAPP_GRAPH_VERSION = 'v21.0';
+export const WHATSAPP_GRAPH_VERSION = 'v25.0';
 
 /**
  * Normalize phone numbers (including Ghana local 0XXXXXXXXX) into digits-only E.164 WhatsApp IDs.
@@ -113,10 +113,36 @@ async function callGraphMessages(payload) {
   }
 }
 
+export function isValidBsuid(raw) {
+  if (!raw || typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  // Meta BSUID format e.g. "GH.2124566744990207" or alphanumeric id containing at least one letter (no slashes/spaces)
+  return (
+    trimmed.length >= 4 &&
+    trimmed.length <= 128 &&
+    /[A-Za-z]/.test(trimmed) &&
+    /^[A-Za-z0-9._-]+$/.test(trimmed)
+  );
+}
+
+export function resolveRecipientTarget(rawTarget) {
+  if (!rawTarget) return null;
+  const trimmed = String(rawTarget).trim();
+  if (!trimmed) return null;
+  if (isValidBsuid(trimmed)) {
+    return { kind: 'bsuid', id: trimmed, field: 'recipient', value: trimmed };
+  }
+  const digits = normalizePhoneToWaId(trimmed);
+  if (digits) {
+    return { kind: 'phone', id: digits, field: 'to', value: digits };
+  }
+  return null;
+}
+
 export async function sendWhatsAppText(to, text) {
-  const waId = normalizePhoneToWaId(to);
-  if (!waId) {
-    return { ok: false, error: 'Invalid recipient phone number.' };
+  const target = resolveRecipientTarget(to);
+  if (!target) {
+    return { ok: false, error: 'Invalid recipient phone number or user ID.' };
   }
   const body = String(text || '').trim().slice(0, 4096);
   if (!body) {
@@ -126,7 +152,7 @@ export async function sendWhatsAppText(to, text) {
   return callGraphMessages({
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: waId,
+    [target.field]: target.value,
     type: 'text',
     text: {
       preview_url: true,
@@ -136,9 +162,9 @@ export async function sendWhatsAppText(to, text) {
 }
 
 export async function sendWhatsAppTemplate(to, { templateName, languageCode = 'en_US', bodyParams = [] } = {}) {
-  const waId = normalizePhoneToWaId(to);
-  if (!waId) {
-    return { ok: false, error: 'Invalid recipient phone number.' };
+  const target = resolveRecipientTarget(to);
+  if (!target) {
+    return { ok: false, error: 'Invalid recipient phone number or user ID.' };
   }
   const cleanName = String(templateName || '').trim();
   if (!cleanName) {
@@ -165,7 +191,7 @@ export async function sendWhatsAppTemplate(to, { templateName, languageCode = 'e
   return callGraphMessages({
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: waId,
+    [target.field]: target.value,
     type: 'template',
     template: templatePayload,
   });

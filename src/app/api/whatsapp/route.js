@@ -3,6 +3,7 @@ import { db } from '@/lib/firebaseAdmin';
 import { timingSafeEqualStr } from '@/lib/security';
 import {
   normalizePhoneToWaId,
+  isValidBsuid,
   verifyMetaSignature,
   sendWhatsAppText,
   markWhatsAppMessageRead,
@@ -108,10 +109,12 @@ export async function POST(req) {
       if (Array.isArray(value.statuses)) {
         for (const st of value.statuses) {
           try {
-            const waId = normalizePhoneToWaId(st.recipient_id);
+            const phoneId = normalizePhoneToWaId(st.recipient_id);
+            const userId = isValidBsuid(st.recipient_user_id) ? st.recipient_user_id.trim() : '';
+            const convId = phoneId || userId;
             const msgId = st.id;
-            if (waId && msgId && st.status) {
-              const msgRef = db.collection('whatsapp_conversations').doc(waId).collection('messages').doc(msgId);
+            if (convId && msgId && st.status) {
+              const msgRef = db.collection('whatsapp_conversations').doc(convId).collection('messages').doc(msgId);
               const snap = await msgRef.get();
               if (snap.exists) {
                 await msgRef.update({ status: st.status });
@@ -125,25 +128,49 @@ export async function POST(req) {
 
       // 2. Inbound Customer Messages
       if (Array.isArray(value.messages)) {
-        const contactsMap = new Map();
-        for (const c of value.contacts || []) {
+        const contactsList = Array.isArray(value.contacts) ? value.contacts : [];
+        const contactsByWaId = new Map();
+        const contactsByUserId = new Map();
+        for (const c of contactsList) {
           const cid = normalizePhoneToWaId(c.wa_id);
-          if (cid) contactsMap.set(cid, c.profile?.name || '');
+          if (cid) contactsByWaId.set(cid, c);
+          const uid = String(c.user_id || '').trim();
+          if (uid) contactsByUserId.set(uid, c);
         }
+        const firstContact = contactsList[0] || null;
 
         for (const msg of value.messages) {
           try {
-            const waId = normalizePhoneToWaId(msg.from);
+            const rawFromUserId = String(msg.from_user_id || msg.from_parent_user_id || '').trim();
+            const matchedContact =
+              (msg.from && contactsByWaId.get(normalizePhoneToWaId(msg.from))) ||
+              (rawFromUserId && contactsByUserId.get(rawFromUserId)) ||
+              (value.messages.length === 1 && contactsList.length === 1 ? firstContact : null);
+
+            const phoneWaId = normalizePhoneToWaId(msg.from || matchedContact?.wa_id || '');
+            const bsuid = isValidBsuid(rawFromUserId)
+              ? rawFromUserId
+              : (isValidBsuid(matchedContact?.user_id) ? matchedContact.user_id.trim() : '');
+            const convId = phoneWaId || bsuid;
+            const replyTarget = phoneWaId || bsuid;
             const wamid = msg.id;
-            if (!waId || !wamid) {
+
+            if (!convId || !wamid) {
               console.warn(
                 '[WhatsApp Webhook] Skipping message with missing waId/wamid',
-                JSON.stringify({ rawFrom: msg.from || null, hasId: Boolean(wamid), type: msg.type || null })
+                JSON.stringify({
+                  rawFrom: msg.from || null,
+                  rawFromUserId: rawFromUserId || null,
+                  contactKeys: matchedContact ? Object.keys(matchedContact) : [],
+                  msgKeys: Object.keys(msg),
+                  hasId: Boolean(wamid),
+                  type: msg.type || null,
+                })
               );
               continue;
             }
 
-            const convRef = db.collection('whatsapp_conversations').doc(waId);
+            const convRef = db.collection('whatsapp_conversations').doc(convId);
             const inboundMsgRef = convRef.collection('messages').doc(wamid);
 
             // Idempotency: ignore duplicate Meta webhook deliveries
@@ -154,8 +181,13 @@ export async function POST(req) {
             const nowIso = new Date().toISOString();
             const convSnap = await convRef.get();
             const existingConv = convSnap.exists ? convSnap.data() : {};
+            const profileName = matchedContact?.profile?.name || '';
+            const username = matchedContact?.profile?.username || '';
             const customerName =
-              contactsMap.get(waId) || existingConv.customerName || `WhatsApp +${waId}`;
+              profileName ||
+              (username ? `@${username}` : '') ||
+              existingConv.customerName ||
+              (phoneWaId ? `WhatsApp +${phoneWaId}` : `WhatsApp User (${convId})`);
 
             await inboundMsgRef.set({
               id: wamid,
@@ -173,8 +205,10 @@ export async function POST(req) {
             const currentUnread = Number(existingConv.unreadCount || 0);
             await convRef.set(
               {
-                waId,
-                phone: `+${waId}`,
+                waId: convId,
+                phone: phoneWaId ? `+${phoneWaId}` : (existingConv.phone || ''),
+                bsuid: bsuid || existingConv.bsuid || '',
+                username: username || existingConv.username || '',
                 customerName,
                 botPaused: Boolean(existingConv.botPaused),
                 lastMessage: inboundText.slice(0, 200),
@@ -195,7 +229,7 @@ export async function POST(req) {
 
             // Respect human takeover unless customer explicitly asks for BOT
             if (existingConv.botPaused && !isResumeCommand) {
-              console.log('[WhatsApp Webhook] Bot paused for', waId, '— notified staff only');
+              console.log('[WhatsApp Webhook] Bot paused for', convId, '— notified staff only');
               await db.collection('notifications').add({
                 title: `💬 WhatsApp reply from ${customerName}`,
                 message: inboundText.slice(0, 140),
@@ -221,16 +255,22 @@ export async function POST(req) {
             history.reverse();
 
             const botRes = await generateWhatsAppBotReply({
-              waId,
+              waId: phoneWaId || convId,
               customerName,
               incomingText: inboundText,
               history,
             });
 
-            const sendResult = await sendWhatsAppText(waId, botRes.reply);
+            const sendResult = await sendWhatsAppText(replyTarget, botRes.reply);
             console.log(
               '[WhatsApp Webhook] Bot reply result:',
-              JSON.stringify({ waId, ok: sendResult.ok, error: sendResult.error || null })
+              JSON.stringify({
+                convId,
+                hasPhone: Boolean(phoneWaId),
+                hasBsuid: Boolean(bsuid),
+                ok: sendResult.ok,
+                error: sendResult.error || null,
+              })
             );
             const replyTime = new Date().toISOString();
             const outboundId = sendResult.messageId || `bot-${Date.now().toString(36)}`;
@@ -264,7 +304,7 @@ export async function POST(req) {
             if (botRes.notifyStaff) {
               await db.collection('notifications').add({
                 title: `🙋 WhatsApp Staff Help Requested`,
-                message: `${customerName} (+${waId}) asked for a team member.`,
+                message: `${customerName} (${phoneWaId ? `+${phoneWaId}` : convId}) asked for a team member.`,
                 time: replyTime,
                 unread: true,
                 link: '/communications',
